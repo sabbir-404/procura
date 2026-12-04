@@ -8,7 +8,7 @@
 
 1. **Supabase Auth & Role-Based Access Control (RBAC)**
    - Four institutional roles stored in `public.profiles` and enforced at both route level (`ProtectedRoute`) and PostgreSQL RLS/RPC level:
-     - **Organization Administrator (`admin`)**: Full system governance, approvals, anonymous evaluation, identity disclosure, organization/DOFP configuration, and user role management.
+     - **Organization Administrator (`admin`)**: Full system governance, approvals, anonymous evaluation, identity disclosure, organization/DOFP configuration, and complete **User Management** (`Settings → User Management`) across all four roles (Administrators, Procurement Officers, Approvers, and Vendors).
      - **Senior Procurement Officer (`procurement_officer`)**: Requisitions, tender creation & publishing, supplier management, purchase orders, and analytics.
      - **Evaluation Committee Lead (`approver`)**: Multi-tier requisition approvals, double-blind bid grading, auditable identity disclosure, and contract awarding.
      - **Verified Vendor (`vendor`)**: Self-registration or pre-provisioned vendor portal (`/vendor/*`), published tender browsing, sealed bid submission with document uploads, clarification replies, and awarded PO visibility.
@@ -26,8 +26,8 @@
    - Version-controlled SQL migrations are stored in `supabase/migrations/` (synchronized with remote Supabase history).
    - Edge Functions live in `supabase/functions/`:
      - `register-vendor`: Public vendor-only onboarding with server-side input validation, burst rate limiting, strict `vendor` role enforcement, and atomic rollback if supplier linkage fails.
-     - `admin-users`: JWT-verified Admin-only internal staff provisioning and deletion with same-organization checks, self-delete prevention, and last-administrator protection.
-   - Full browser + RLS regression suite lives in `tests/e2e/procura.regression.mjs`.
+     - `admin-users`: JWT-verified Admin-only user directory & lifecycle management (`list_users`, `create_user` for all 4 roles including atomic Vendor + Supplier creation, `update_user` / role & status enable-disable, and history-safe `delete_user` that deactivates users with historical procurement records while preserving audit trails) with same-organization isolation, self-protection, and last-active-administrator safeguards.
+   - Browser + RLS regression suites live in `tests/e2e/procura.regression.mjs` and `tests/e2e/admin_user_management.mjs`.
 
 4. **Transactional End-to-End Workflows**
    - **Requisitions**: Create, save drafts, edit/resubmit, cancel, attach Supabase Storage files, server-verified VAT/totals, automatic multi-tier DOFP approval chain generation.
@@ -64,11 +64,16 @@ npm run build
 # 4. Preview production build locally
 npm run preview
 
-# 5. Run full browser + RLS regression suite (against running dev/preview server)
+# 5. Run full browser + RLS regression suites (against running dev/preview server)
 PROCURA_URL=http://localhost:4173 \
 PROCURA_ADMIN_EMAIL=admin@your-org.com \
 PROCURA_ADMIN_PASSWORD='your-admin-password' \
 node tests/e2e/procura.regression.mjs
+
+PROCURA_URL=http://localhost:4173 \
+PROCURA_ADMIN_EMAIL=admin@your-org.com \
+PROCURA_ADMIN_PASSWORD='your-admin-password' \
+node tests/e2e/admin_user_management.mjs
 ```
 
 ---

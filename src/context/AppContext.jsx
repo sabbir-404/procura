@@ -164,10 +164,11 @@ export function AppProvider({ children }) {
       return sum + delta;
     }, 0);
 
+    const ratedSuppliers = suppliers.filter((s) => s.onTimeDeliveryNum != null);
     const avgOnTime =
-      suppliers.length > 0
+      ratedSuppliers.length > 0
         ? `${(
-            suppliers.reduce((sum, s) => sum + (s.onTimeDeliveryNum || 0), 0) / suppliers.length
+            ratedSuppliers.reduce((sum, s) => sum + s.onTimeDeliveryNum, 0) / ratedSuppliers.length
           ).toFixed(1)}%`
         : '—';
 

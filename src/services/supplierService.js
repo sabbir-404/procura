@@ -1,6 +1,21 @@
 import { supabase } from '../utils/supabase';
 
 function mapSupplier(row) {
+  const totalOrders = Number(row.total_orders || 0);
+  const hasPerformance = totalOrders > 0;
+  const ratingVal =
+    hasPerformance && row.rating != null && Number(row.rating) > 0
+      ? Number(row.rating)
+      : null;
+  const onTimeVal =
+    hasPerformance && row.on_time_delivery != null
+      ? Number(row.on_time_delivery)
+      : null;
+  const qualityVal =
+    hasPerformance && row.quality_score != null
+      ? Number(row.quality_score)
+      : null;
+
   return {
     id: row.id,
     code: row.code,
@@ -10,16 +25,16 @@ function mapSupplier(row) {
     email: row.email,
     phone: row.phone || '',
     location: row.location || '',
-    division: row.division || 'Dhaka',
+    division: row.division || '',
     status: row.status,
-    rating: Number(row.rating ?? 4.5),
-    onTimeDeliveryNum: Number(row.on_time_delivery ?? 95),
-    onTimeDelivery: `${Number(row.on_time_delivery ?? 95).toFixed(1)}%`,
-    qualityScoreNum: Number(row.quality_score ?? 96),
-    qualityScore: `${Number(row.quality_score ?? 96).toFixed(1)}%`,
-    totalOrders: Number(row.total_orders || 0),
+    rating: ratingVal,
+    onTimeDeliveryNum: onTimeVal,
+    onTimeDelivery: onTimeVal != null ? `${onTimeVal.toFixed(1)}%` : '—',
+    qualityScoreNum: qualityVal,
+    qualityScore: qualityVal != null ? `${qualityVal.toFixed(1)}%` : '—',
+    totalOrders,
     totalSpendBDT: Number(row.total_spend || 0),
-    contractExpires: row.contract_expires || '2027-12-31',
+    contractExpires: row.contract_expires || '—',
     tags: Array.isArray(row.tags) ? row.tags : [],
     aiSummary: row.ai_summary || '',
     createdAt: row.created_at,
@@ -44,14 +59,12 @@ export const supplierService = {
       contact_person: payload.contactPerson.trim(),
       email: payload.email.trim(),
       phone: payload.phone?.trim() || '',
-      location: payload.location?.trim() || 'Dhaka',
-      division: payload.division || (payload.location?.includes('Dhaka') ? 'Dhaka' : 'Regional'),
+      location: payload.location?.trim() || '',
+      division: payload.division?.trim() || '',
       status: payload.status || 'Active',
-      contract_expires: payload.contractExpires || '2027-12-31',
-      tags: payload.tags || ['Verified Vendor', 'Tax Compliant'],
-      ai_summary:
-        payload.aiSummary ||
-        'Registered corporate vendor. Verified documentation and active compliance standing.',
+      contract_expires: payload.contractExpires || null,
+      tags: Array.isArray(payload.tags) ? payload.tags : [],
+      ai_summary: payload.aiSummary?.trim() || '',
       created_by: currentUser?.id || null,
     };
 

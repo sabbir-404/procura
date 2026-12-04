@@ -56,7 +56,7 @@ export default function PurchaseOrders() {
     requisitionId: '',
     department: 'Engineering',
     deliveryDate: '',
-    deliveryLocation: 'Dhaka Tech Hub, Gulshan-2, Dhaka',
+    deliveryLocation: '',
     itemName: '',
     quantity: 1,
     unitPrice: 0,
@@ -278,7 +278,7 @@ export default function PurchaseOrders() {
                   requisitionId: '',
                   department: 'Engineering',
                   deliveryDate: '',
-                  deliveryLocation: 'Dhaka Tech Hub, Gulshan-2, Dhaka',
+                  deliveryLocation: '',
                   itemName: '',
                   quantity: 1,
                   unitPrice: 0,
@@ -425,7 +425,7 @@ export default function PurchaseOrders() {
                         </div>
                         <p className="text-sm font-semibold text-slate-800">
                           {purchaseOrders.length === 0
-                            ? 'No purchase orders issued yet'
+                            ? 'No purchase orders have been created yet.'
                             : 'No purchase orders match your filters'}
                         </p>
                         <p className="text-xs text-slate-500">
@@ -646,7 +646,7 @@ export default function PurchaseOrders() {
                       type="text"
                       value={statusNote}
                       onChange={(e) => setStatusNote(e.target.value)}
-                      placeholder="e.g. Received at Gulshan dock"
+                      placeholder="e.g. Received at warehouse dock"
                       className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-slate-900"
                     />
                   </div>
@@ -774,6 +774,7 @@ export default function PurchaseOrders() {
                 type="text"
                 value={newPOData.deliveryLocation}
                 onChange={(e) => setNewPOData({ ...newPOData, deliveryLocation: e.target.value })}
+                placeholder="Enter destination address"
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
               />
             </div>

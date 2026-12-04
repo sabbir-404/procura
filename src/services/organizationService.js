@@ -38,48 +38,104 @@ export const organizationService = {
     return data;
   },
 
-  async listUsers() {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('id, email, full_name, role, role_label, department, title, organization_name, supplier_id, phone, spend_authority, created_at')
-      .order('created_at', { ascending: true });
-
-    if (error) throw error;
-    return data || [];
-  },
-
-  async updateUserRole(userId, role, supplierId = null) {
-    const { data, error } = await supabase.rpc('admin_update_user_role', {
-      p_user_id: userId,
-      p_role: role,
-      p_supplier_id: supplierId,
-    });
-    if (error) throw error;
-    return data;
-  },
-
-  async createStaffAccount(payload) {
+  async listUsers(params = {}) {
     const { data, error } = await supabase.functions.invoke('admin-users', {
       body: {
-        action: 'create_staff',
-        email: payload.email,
-        password: payload.password,
-        fullName: payload.fullName,
-        role: payload.role,
-        department: payload.department,
-        title: payload.title,
-        phone: payload.phone,
-        spendAuthority: Number(payload.spendAuthority || 0),
+        action: 'list_users',
+        role: params.role || 'All',
+        status: params.status || 'All',
+        search: params.search || '',
+        sortDir: params.sortDir || 'desc',
+        paginate: Boolean(params.paginate),
+        page: params.page || 1,
+        pageSize: params.pageSize || 50,
       },
     });
 
     if (error) {
-      throw await parseFunctionError(error, 'Unable to provision internal staff account.');
+      throw await parseFunctionError(error, 'Unable to load organization users.');
     }
     if (data?.error) {
       throw new Error(data.error);
     }
-    return data?.user;
+    return {
+      users: data?.users || [],
+      totalFiltered: data?.totalFiltered ?? (data?.users?.length || 0),
+      summary: data?.summary || {
+        total: 0,
+        admins: 0,
+        procurement_officers: 0,
+        approvers: 0,
+        vendors: 0,
+        active: 0,
+        pending_verification: 0,
+        disabled: 0,
+      },
+      organization: data?.organization || null,
+      requireEmailVerification: Boolean(data?.requireEmailVerification),
+    };
+  },
+
+  async createUser(payload) {
+    const { data, error } = await supabase.functions.invoke('admin-users', {
+      body: {
+        action: 'create_user',
+        email: payload.email,
+        password: payload.password,
+        fullName: payload.fullName,
+        role: payload.role,
+        department: payload.department || '',
+        title: payload.title || '',
+        phone: payload.phone || '',
+        location: payload.location || '',
+        spendAuthority: Number(payload.spendAuthority || 0),
+        accountStatus: payload.accountStatus || 'Active',
+        companyName: payload.companyName || '',
+        supplierCategory: payload.supplierCategory || 'IT Hardware & Cloud',
+        tradeLicense: payload.tradeLicense || '',
+        tinBin: payload.tinBin || '',
+        supplierId: payload.supplierId || null,
+      },
+    });
+
+    if (error) {
+      throw await parseFunctionError(error, 'Unable to create user account.');
+    }
+    if (data?.error) {
+      throw new Error(data.error);
+    }
+    return data;
+  },
+
+  async createStaffAccount(payload) {
+    const res = await this.createUser(payload);
+    return res?.user;
+  },
+
+  async updateUser(userId, updates) {
+    const { data, error } = await supabase.functions.invoke('admin-users', {
+      body: {
+        action: 'update_user',
+        userId,
+        ...updates,
+      },
+    });
+
+    if (error) {
+      throw await parseFunctionError(error, 'Unable to update user account.');
+    }
+    if (data?.error) {
+      throw new Error(data.error);
+    }
+    return data;
+  },
+
+  async updateUserRole(userId, role, extra = {}) {
+    return this.updateUser(userId, { role, ...extra });
+  },
+
+  async updateUserStatus(userId, accountStatus) {
+    return this.updateUser(userId, { accountStatus });
   },
 
   async deleteUserAccount(userId) {
@@ -95,6 +151,6 @@ export const organizationService = {
     if (data?.error) {
       throw new Error(data.error);
     }
-    return true;
+    return data;
   },
 };

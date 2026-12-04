@@ -1,0 +1,425 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { chromium } from 'playwright';
+import { createClient } from '@supabase/supabase-js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '../..');
+
+function loadEnv() {
+  const envPath = path.join(ROOT, '.env');
+  const merged = { ...process.env };
+  if (fs.existsSync(envPath)) {
+    for (const line of fs.readFileSync(envPath, 'utf8').split('\n')) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const idx = trimmed.indexOf('=');
+      if (idx > 0) {
+        const k = trimmed.slice(0, idx).trim();
+        const v = trimmed.slice(idx + 1).trim();
+        if (!merged[k]) merged[k] = v;
+      }
+    }
+  }
+  return merged;
+}
+
+const env = loadEnv();
+const SUPABASE_URL = env.VITE_SUPABASE_URL;
+const SUPABASE_KEY = env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const BASE_URL = env.PROCURA_URL || 'http://localhost:4173';
+const ADMIN_EMAIL = env.PROCURA_ADMIN_EMAIL;
+const ADMIN_PASS = env.PROCURA_ADMIN_PASSWORD;
+
+if (!SUPABASE_URL || !SUPABASE_KEY) {
+  console.error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY.');
+  process.exit(1);
+}
+
+const results = [];
+function record(name, passed, detail = '') {
+  results.push({ name, passed, detail });
+  console.log(`  [${passed ? 'PASS' : 'FAIL'}] ${name}${detail ? ` — ${detail}` : ''}`);
+  if (!passed) throw new Error(`FAILED: ${name} (${detail})`);
+}
+
+function makeClient(accessToken = null) {
+  return createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    ...(accessToken ? { global: { headers: { Authorization: `Bearer ${accessToken}` } } } : {}),
+  });
+}
+
+async function callAdminUsers(token, body) {
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/admin-users`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: SUPABASE_KEY,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+  let json = null;
+  try {
+    json = await res.json();
+  } catch {
+    // ignore
+  }
+  return { status: res.status, data: json };
+}
+
+async function run() {
+  const browser = await chromium.launch({ headless: true, channel: 'chrome' });
+  const consoleErrors = [];
+  const pageErrors = [];
+  const createdUserIds = [];
+  const createdReqIds = [];
+  let adminToken = null;
+  let adminClient = null;
+  let adminUserId = null;
+
+  const attachListeners = (page) => {
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        const text = msg.text();
+        if (
+          !text.includes('400') &&
+          !text.includes('401') &&
+          !text.includes('403') &&
+          !text.includes('409') &&
+          !text.includes('Failed to load resource')
+        ) {
+          consoleErrors.push(text);
+        }
+      }
+    });
+  };
+
+  try {
+    console.log('\n=== 1. Public & Unauthenticated Security Checks ===');
+    const unauthRes = await callAdminUsers(null, { action: 'list_users' });
+    record('Unauthenticated call to admin-users rejected (401)', unauthRes.status === 401, `HTTP ${unauthRes.status}`);
+
+    const pubCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const pubPage = await pubCtx.newPage();
+    attachListeners(pubPage);
+
+    await pubPage.goto(`${BASE_URL}/`, { waitUntil: 'networkidle' });
+    const heroHeading = await pubPage.locator('h1').first().textContent();
+    record('Public homepage renders cleanly', Boolean(heroHeading?.toLowerCase().includes('procurement')));
+
+    await pubPage.goto(`${BASE_URL}/login`, { waitUntil: 'networkidle' });
+    const loginHtml = await pubPage.content();
+    record(
+      'Login page has zero demo/mock login buttons',
+      !/demo login|sample account|quick demo/i.test(loginHtml)
+    );
+
+    await pubPage.goto(`${BASE_URL}/register`, { waitUntil: 'networkidle' });
+    const regTitle = await pubPage.locator('h1, h2').first().textContent();
+    record('Public Vendor Registration page renders', Boolean(regTitle?.toLowerCase().includes('vendor')));
+    await pubCtx.close();
+
+    if (!ADMIN_EMAIL || !ADMIN_PASS) {
+      console.log('\n[INFO] PROCURA_ADMIN_EMAIL / PROCURA_ADMIN_PASSWORD not provided; skipping authenticated Admin CRUD cases.');
+      record('Zero unhandled page errors', pageErrors.length === 0, pageErrors.join('; '));
+      record('Zero unexpected console errors', consoleErrors.length === 0, consoleErrors.join('; '));
+      console.log(`\nSummary: ${results.filter((r) => r.passed).length}/${results.length} checks passed.`);
+      return;
+    }
+
+    console.log('\n=== 2. Authenticated Admin User Management Full Suite (20 Cases) ===');
+    const authClient = makeClient();
+    const { data: signInData, error: signInErr } = await authClient.auth.signInWithPassword({
+      email: ADMIN_EMAIL,
+      password: ADMIN_PASS,
+    });
+    record('Admin signs in via Supabase Auth', !signInErr && Boolean(signInData?.session));
+    adminToken = signInData.session.access_token;
+    adminUserId = signInData.user.id;
+    adminClient = makeClient(adminToken);
+
+    const ts = Date.now();
+    const PASS = 'ProcuraAdminTest!2026';
+    const OFFICER_EMAIL = `e2e.um.officer.${ts}@procura-test.local`;
+    const APPROVER_EMAIL = `e2e.um.approver.${ts}@procura-test.local`;
+    const VENDOR_EMAIL = `e2e.um.vendor.${ts}@procura-test.local`;
+    const ADMIN2_EMAIL = `e2e.um.admin2.${ts}@procura-test.local`;
+    const HIST_OFFICER_EMAIL = `e2e.um.hist.${ts}@procura-test.local`;
+
+    // Case 1 & 2: List all users & verify safe metadata (no secrets/hashes)
+    const initialList = await callAdminUsers(adminToken, { action: 'list_users' });
+    record('Admin list_users returns 200 with summary counts', initialList.status === 200 && Boolean(initialList.data?.summary));
+    const listStr = JSON.stringify(initialList.data);
+    record(
+      'list_users never exposes password hashes or tokens',
+      !listStr.includes('encrypted_password') && !listStr.includes('refresh_token') && !listStr.includes('service_role')
+    );
+
+    // Case 3: Create Procurement Officer
+    const officerRes = await callAdminUsers(adminToken, {
+      action: 'create_user',
+      role: 'procurement_officer',
+      fullName: `E2E Officer ${ts}`,
+      email: OFFICER_EMAIL,
+      password: PASS,
+      department: 'Procurement Operations',
+      title: 'Senior Officer',
+      spendAuthority: 2500000,
+    });
+    record('Admin creates Procurement Officer', officerRes.status === 201 && officerRes.data?.user?.role === 'procurement_officer');
+    const officerId = officerRes.data.user.id;
+    createdUserIds.push(officerId);
+
+    // Case 4: Create Approver
+    const approverRes = await callAdminUsers(adminToken, {
+      action: 'create_user',
+      role: 'approver',
+      fullName: `E2E Approver ${ts}`,
+      email: APPROVER_EMAIL,
+      password: PASS,
+      department: 'Finance Committee',
+      title: 'Committee Approver',
+      spendAuthority: 10000000,
+    });
+    record('Admin creates Approver', approverRes.status === 201 && approverRes.data?.user?.role === 'approver');
+    const approverId = approverRes.data.user.id;
+    createdUserIds.push(approverId);
+
+    // Case 5: Create Vendor (with linked supplier)
+    const missingCoRes = await callAdminUsers(adminToken, {
+      action: 'create_user',
+      role: 'vendor',
+      fullName: 'Missing Company Vendor',
+      email: `e2e.noco.${ts}@procura-test.local`,
+      password: PASS,
+    });
+    record('Vendor creation without company name rejected (400)', missingCoRes.status === 400);
+
+    const vendorRes = await callAdminUsers(adminToken, {
+      action: 'create_user',
+      role: 'vendor',
+      fullName: `E2E Vendor Rep ${ts}`,
+      email: VENDOR_EMAIL,
+      password: PASS,
+      companyName: `E2E UserMgmt Supplies ${ts}`,
+      supplierCategory: 'IT Hardware & Cloud',
+      location: 'Chattogram',
+      phone: '+8801700000000',
+      tradeLicense: 'TL-TEST-99',
+      tinBin: 'BIN-TEST-99',
+    });
+    record(
+      'Admin creates Vendor with linked supplier record',
+      vendorRes.status === 201 && vendorRes.data?.user?.role === 'vendor' && Boolean(vendorRes.data?.supplier?.id)
+    );
+    const vendorId = vendorRes.data.user.id;
+    createdUserIds.push(vendorId);
+
+    // Case 6: Create Additional Admin
+    const admin2Res = await callAdminUsers(adminToken, {
+      action: 'create_user',
+      role: 'admin',
+      fullName: `E2E Admin Two ${ts}`,
+      email: ADMIN2_EMAIL,
+      password: PASS,
+      department: 'Executive Governance',
+    });
+    record('Admin creates additional Admin account', admin2Res.status === 201 && admin2Res.data?.user?.role === 'admin');
+    const admin2Id = admin2Res.data.user.id;
+    createdUserIds.push(admin2Id);
+
+    // Duplicate email rejected
+    const dupRes = await callAdminUsers(adminToken, {
+      action: 'create_user',
+      role: 'approver',
+      fullName: 'Duplicate Email',
+      email: OFFICER_EMAIL,
+      password: PASS,
+    });
+    record('Duplicate email rejected (409)', dupRes.status === 409);
+
+    // Case 7: Non-admin roles rejected by admin-users (403) + cannot escalate own profile
+    for (const [label, email] of [
+      ['Procurement Officer', OFFICER_EMAIL],
+      ['Approver', APPROVER_EMAIL],
+      ['Vendor', VENDOR_EMAIL],
+    ]) {
+      const login = await makeClient().auth.signInWithPassword({ email, password: PASS });
+      record(`${label} can authenticate with newly created credentials`, !login.error && Boolean(login.data?.session));
+      const tok = login.data.session.access_token;
+      const forbiddenList = await callAdminUsers(tok, { action: 'list_users' });
+      const forbiddenDel = await callAdminUsers(tok, { action: 'delete_user', userId: adminUserId });
+      record(`${label} blocked from admin-users list_users & delete_user (403)`, forbiddenList.status === 403 && forbiddenDel.status === 403);
+
+      const userClient = makeClient(tok);
+      const { error: escErr } = await userClient
+        .from('profiles')
+        .update({ role: 'admin', account_status: 'Disabled' })
+        .eq('id', login.data.user.id);
+      record(`${label} blocked from self-escalation via direct DB update`, Boolean(escErr));
+    }
+
+    // Case 8: Edit user profile & role update
+    const editRes = await callAdminUsers(adminToken, {
+      action: 'update_user',
+      userId: officerId,
+      fullName: `E2E Officer Updated ${ts}`,
+      role: 'approver',
+      department: 'Updated Dept',
+    });
+    record(
+      'Admin updates user profile and role',
+      editRes.status === 200 && editRes.data?.user?.role === 'approver' && editRes.data?.user?.full_name === `E2E Officer Updated ${ts}`
+    );
+
+    // Case 9: Disable & re-enable user account
+    const disableRes = await callAdminUsers(adminToken, {
+      action: 'update_user_status',
+      userId: officerId,
+      accountStatus: 'Disabled',
+    });
+    record('Admin disables user account', disableRes.status === 200 && disableRes.data?.user?.account_status === 'Disabled');
+
+    const blockedLogin = await makeClient().auth.signInWithPassword({ email: OFFICER_EMAIL, password: PASS });
+    record('Disabled user is blocked from signing in', Boolean(blockedLogin.error));
+
+    const enableRes = await callAdminUsers(adminToken, {
+      action: 'update_user_status',
+      userId: officerId,
+      accountStatus: 'Active',
+    });
+    record('Admin re-enables user account', enableRes.status === 200 && enableRes.data?.user?.account_status === 'Active');
+
+    const reEnabledLogin = await makeClient().auth.signInWithPassword({ email: OFFICER_EMAIL, password: PASS });
+    record('Re-enabled user can sign in again', !reEnabledLogin.error && Boolean(reEnabledLogin.data?.session));
+
+    // Case 10: Admin self-protection (cannot delete/demote/disable self)
+    const selfDel = await callAdminUsers(adminToken, { action: 'delete_user', userId: adminUserId });
+    const selfDemote = await callAdminUsers(adminToken, { action: 'update_user', userId: adminUserId, role: 'approver' });
+    const selfDisable = await callAdminUsers(adminToken, { action: 'update_user_status', userId: adminUserId, accountStatus: 'Disabled' });
+    record(
+      'Admin blocked from deleting, demoting, or disabling own account',
+      selfDel.status === 400 && selfDemote.status === 400 && selfDisable.status === 400
+    );
+
+    // Case 11: Historical procurement record protection on delete_user
+    const histRes = await callAdminUsers(adminToken, {
+      action: 'create_user',
+      role: 'procurement_officer',
+      fullName: `E2E History Officer ${ts}`,
+      email: HIST_OFFICER_EMAIL,
+      password: PASS,
+    });
+    const histUserId = histRes.data.user.id;
+    createdUserIds.push(histUserId);
+    const histLogin = await makeClient().auth.signInWithPassword({ email: HIST_OFFICER_EMAIL, password: PASS });
+    const histClient = makeClient(histLogin.data.session.access_token);
+    const { data: reqData, error: reqErr } = await histClient.rpc('submit_requisition_with_approval', {
+      p_requisition_id: null,
+      p_title: `E2E History Guard Req ${ts}`,
+      p_department: 'Engineering',
+      p_required_date: '2027-01-15',
+      p_priority: 'Medium',
+      p_justification: 'Testing history protection on user deletion',
+      p_preferred_supplier_id: null,
+      p_preferred_supplier_name: null,
+      p_delivery_location: 'Test Hub',
+      p_tax_rate: 7.5,
+      p_status: 'Draft',
+      p_items: [{ name: 'Test Item', description: 'Spec', quantity: 1, unit: 'Units', unit_price: 50000 }],
+      p_attachments: [],
+    });
+    record('History test requisition created by test officer', !reqErr && Boolean(reqData?.id));
+    if (reqData?.id) createdReqIds.push(reqData.id);
+
+    const histDel = await callAdminUsers(adminToken, { action: 'delete_user', userId: histUserId });
+    record(
+      'Deleting user with procurement history safely deactivates instead of destroying history',
+      histDel.status === 200 && histDel.data?.mode === 'deactivated'
+    );
+    const { data: reqStillThere } = await adminClient
+      .from('requisitions')
+      .select('id')
+      .eq('id', reqData.id)
+      .maybeSingle();
+    record('Historical requisition preserved intact after user deactivation', Boolean(reqStillThere?.id));
+
+    // Case 12: UI Verification in Playwright (Settings -> User Management)
+    console.log('\n=== 3. Playwright UI Verification (Settings -> User Management) ===');
+    const adminCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await adminCtx.newPage();
+    attachListeners(page);
+
+    await page.goto(`${BASE_URL}/login`, { waitUntil: 'networkidle' });
+    await page.fill('input[type="email"]', ADMIN_EMAIL);
+    await page.fill('input[type="password"]', ADMIN_PASS);
+    await page.click('button[type="submit"]');
+    await page.waitForURL('**/dashboard', { timeout: 15000 });
+    await page.goto(`${BASE_URL}/settings`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /User Management/i }).click();
+    await page.waitForTimeout(800);
+
+    const umText = await page.textContent('main');
+    record(
+      'User Management displays all 5 summary cards & newly created users',
+      umText.includes('Total Users') &&
+        umText.includes('Administrators') &&
+        umText.includes('Procurement Officers') &&
+        umText.includes('Approvers') &&
+        umText.includes('Vendors') &&
+        umText.includes(VENDOR_EMAIL)
+    );
+
+    // Search & role filter in UI
+    await page.fill('input[placeholder*="Search name"]', VENDOR_EMAIL);
+    await page.waitForTimeout(200);
+    record('Search filters table to matching Vendor', (await page.locator('tbody tr').count()) === 1);
+    await page.fill('input[placeholder*="Search name"]', '');
+
+    await page.selectOption('select[aria-label="Filter by role"]', 'vendor');
+    await page.waitForTimeout(200);
+    record('Role filter narrows table to Vendors', (await page.locator('tbody tr').count()) >= 1);
+    await page.selectOption('select[aria-label="Filter by role"]', 'All');
+    await adminCtx.close();
+
+    // Case 13: Permanent deletion of clean test users
+    console.log('\n=== 4. Cleanup & Permanent Deletion Verification ===');
+    for (const rid of createdReqIds) {
+      await adminClient.from('requisitions').delete().eq('id', rid);
+    }
+    createdReqIds.length = 0;
+
+    for (const uid of [...createdUserIds]) {
+      const delRes = await callAdminUsers(adminToken, { action: 'delete_user', userId: uid });
+      record(`Clean test user ${uid.slice(0, 8)} deleted permanently`, delRes.status === 200 && delRes.data?.mode === 'deleted');
+    }
+    createdUserIds.length = 0;
+
+    const deletedLogin = await makeClient().auth.signInWithPassword({ email: VENDOR_EMAIL, password: PASS });
+    record('Deleted user cannot log in anymore', Boolean(deletedLogin.error));
+
+    record('Zero unhandled page errors', pageErrors.length === 0, pageErrors.join('; '));
+    record('Zero unexpected console errors', consoleErrors.length === 0, consoleErrors.join('; '));
+
+    console.log(`\nALL CHECKS PASSED: ${results.filter((r) => r.passed).length}/${results.length}`);
+  } finally {
+    if (adminToken && adminClient) {
+      for (const rid of createdReqIds) {
+        await adminClient.from('requisitions').delete().eq('id', rid).catch(() => {});
+      }
+      for (const uid of createdUserIds) {
+        await callAdminUsers(adminToken, { action: 'delete_user', userId: uid }).catch(() => {});
+      }
+    }
+    await browser.close();
+  }
+}
+
+run().catch((err) => {
+  console.error('\nTEST SUITE FAILED:', err.message);
+  process.exit(1);
+});

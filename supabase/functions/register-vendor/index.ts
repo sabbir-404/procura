@@ -119,7 +119,7 @@ Deno.serve(async (req: Request) => {
     const rawCategory = String(body.supplierCategory || "IT Hardware & Cloud").trim();
     const supplierCategory = ALLOWED_CATEGORIES.has(rawCategory) ? rawCategory : "IT Hardware & Cloud";
     const phone = String(body.phone || "").trim().slice(0, 40);
-    const location = String(body.location || "Dhaka, Bangladesh").trim().slice(0, 120);
+    const location = String(body.location || "").trim().slice(0, 120);
     const tradeLicense = String(body.tradeLicense || "").trim().slice(0, 80);
     const tinBin = String(body.tinBin || "").trim().slice(0, 80);
 

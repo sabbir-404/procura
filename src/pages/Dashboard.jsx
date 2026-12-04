@@ -48,12 +48,7 @@ export default function Dashboard() {
       byMonth[key].spend += po.totalAmount || 0;
     });
 
-    const sorted = Object.values(byMonth)
-      .sort((a, b) => a.key.localeCompare(b.key))
-      .map((item) => ({
-        ...item,
-        budget: Math.round(item.spend * 1.15),
-      }));
+    const sorted = Object.values(byMonth).sort((a, b) => a.key.localeCompare(b.key));
 
     return sorted;
   }, [purchaseOrders]);
@@ -94,13 +89,17 @@ export default function Dashboard() {
       });
     }
 
-    const topSupplier = suppliers.slice().sort((a, b) => b.totalSpendBDT - a.totalSpendBDT)[0];
+    const topSupplier = suppliers
+      .filter((s) => s.totalOrders > 0)
+      .sort((a, b) => b.totalSpendBDT - a.totalSpendBDT)[0];
     if (topSupplier) {
       items.push({
         id: 'ins-supplier',
         badge: 'Supplier Intelligence',
         title: `${topSupplier.name} leads contracted fulfillment (${topSupplier.onTimeDelivery})`,
-        description: `${topSupplier.totalOrders} orders totaling ${formatBDT(topSupplier.totalSpendBDT, true)}. Rating ${topSupplier.rating.toFixed(1)}/5.0.`,
+        description: `${topSupplier.totalOrders} orders totaling ${formatBDT(topSupplier.totalSpendBDT, true)}.${
+          topSupplier.rating != null ? ` Rating ${topSupplier.rating.toFixed(1)}/5.0.` : ''
+        }`,
         actionText: 'Inspect Supplier Directory',
         impact: `${topSupplier.status} partner`,
         severity: 'info',
@@ -245,17 +244,13 @@ export default function Dashboard() {
             <div>
               <h3 className="text-sm font-bold text-slate-900">Purchase Order Spend Trajectory</h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Aggregated monthly PO commitments vs 115% budget envelope from live Supabase records
+                Aggregated monthly PO commitments from live Supabase records
               </p>
             </div>
             <div className="flex items-center gap-3 text-xs">
               <span className="inline-flex items-center gap-1.5 text-slate-600">
                 <span className="w-2.5 h-2.5 rounded-sm bg-teal-600" />
                 PO Spend
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-slate-600">
-                <span className="w-2.5 h-2.5 rounded-sm bg-slate-300" />
-                Target Ceiling
               </span>
             </div>
           </div>
@@ -296,15 +291,6 @@ export default function Dashboard() {
                     strokeWidth={2.5}
                     fillOpacity={1}
                     fill="url(#spendGradient)"
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="budget"
-                    name="Budget Envelope"
-                    stroke="#94a3b8"
-                    strokeWidth={1.5}
-                    strokeDasharray="4 4"
-                    fill="none"
                   />
                 </AreaChart>
               </ResponsiveContainer>

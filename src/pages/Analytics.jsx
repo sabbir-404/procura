@@ -68,9 +68,7 @@ export default function Analytics() {
       if (!map[key]) map[key] = { key, month: label, spend: 0, budget: 0 };
       map[key].spend += po.totalAmount || 0;
     });
-    return Object.values(map)
-      .sort((a, b) => a.key.localeCompare(b.key))
-      .map((m) => ({ ...m, budget: Math.round(m.spend * 1.15) }));
+    return Object.values(map).sort((a, b) => a.key.localeCompare(b.key));
   }, [filteredPOs]);
 
   const spendByDepartment = useMemo(() => {
@@ -283,7 +281,6 @@ export default function Analytics() {
                   <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => formatBDT(v, true)} />
                   <Tooltip formatter={(val) => [formatBDT(val), '']} />
                   <Area type="monotone" dataKey="spend" name="PO Spend" stroke="#0d9488" strokeWidth={2.5} fill="url(#analyticsGradient)" />
-                  <Area type="monotone" dataKey="budget" name="Target Envelope" stroke="#94a3b8" strokeWidth={1.5} strokeDasharray="4 4" fill="none" />
                 </AreaChart>
               </ResponsiveContainer>
             )}

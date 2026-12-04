@@ -35,9 +35,9 @@ export default function SubmitBid() {
   const isExpired = Boolean(tender?.submissionDeadline && tender.submissionDeadline < todayUtc);
 
   const [formData, setFormData] = useState({
-    unitPrice: tender ? Math.round((tender.estimatedBudget / Math.max(tender.quantity || 1, 1)) * 0.92) : 100000,
-    deliveryDays: 10,
-    warranty: '36 Months On-site Enterprise SLA',
+    unitPrice: '',
+    deliveryDays: '',
+    warranty: '',
     paymentTerms: 'Net 30 Days',
     technicalProposalText: '',
     agreedToTerms: false,
@@ -252,7 +252,8 @@ export default function SubmitBid() {
                   min="1"
                   required
                   value={formData.deliveryDays}
-                  onChange={(e) => setFormData({ ...formData, deliveryDays: Number(e.target.value) })}
+                  onChange={(e) => setFormData({ ...formData, deliveryDays: e.target.value === '' ? '' : Number(e.target.value) })}
+                  placeholder="e.g. 14"
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 font-mono text-center"
                 />
               </div>
@@ -263,6 +264,7 @@ export default function SubmitBid() {
                   required
                   value={formData.warranty}
                   onChange={(e) => setFormData({ ...formData, warranty: e.target.value })}
+                  placeholder="e.g. 24 Months Manufacturer Warranty"
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
                 />
               </div>
@@ -284,7 +286,8 @@ export default function SubmitBid() {
                 min="1"
                 required
                 value={formData.unitPrice}
-                onChange={(e) => setFormData({ ...formData, unitPrice: Number(e.target.value) })}
+                onChange={(e) => setFormData({ ...formData, unitPrice: e.target.value === '' ? '' : Number(e.target.value) })}
+                placeholder="Enter quoted unit price"
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 font-mono text-right font-bold"
               />
             </div>

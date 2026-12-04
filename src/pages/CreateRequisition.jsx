@@ -35,7 +35,7 @@ export default function CreateRequisition() {
     priority: 'Medium',
     justification: '',
     preferredSupplierId: '',
-    deliveryLocation: 'Dhaka Tech Hub, Gulshan-2, Dhaka 1212',
+    deliveryLocation: '',
     taxRate: 7.5,
   });
 
@@ -507,6 +507,7 @@ export default function CreateRequisition() {
                   type="text"
                   value={formData.deliveryLocation}
                   onChange={(e) => setFormData({ ...formData, deliveryLocation: e.target.value })}
+                  placeholder={organization?.address || 'Enter delivery address'}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:bg-white focus:outline-none"
                 />
               </div>

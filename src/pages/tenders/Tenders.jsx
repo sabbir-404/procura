@@ -39,18 +39,17 @@ export default function Tenders() {
     title: '',
     category: 'IT Hardware & Infrastructure',
     department: 'Engineering & IT Directorate',
-    estimatedBudget: 5000000,
+    estimatedBudget: '',
     submissionDeadline: '',
-    quantity: 10,
+    quantity: 1,
     unit: 'Units',
-    deliveryTimeline: '14 calendar days from award',
-    deliveryLocation: 'Dhaka Tech Hub, Gulshan-2, Dhaka',
+    deliveryTimeline: '',
+    deliveryLocation: '',
     description: '',
     technicalSpecs: '',
-    eligibilityCriteria: 'Minimum 3 years experience, verified BIN/TIN, ISO 9001 certification.',
+    eligibilityCriteria: '',
     evaluationCriteria: 'Technical compliance (40%), Total price (35%), Delivery SLA (25%)',
-    requiredDocumentsText:
-      'Trade License\nTIN/BIN Certificate\nOEM Manufacturer Authorization Form\nTechnical Compliance Matrix',
+    requiredDocumentsText: '',
     status: 'Published',
   });
 
@@ -102,18 +101,17 @@ export default function Tenders() {
         title: '',
         category: 'IT Hardware & Infrastructure',
         department: 'Engineering & IT Directorate',
-        estimatedBudget: 5000000,
+        estimatedBudget: '',
         submissionDeadline: '',
-        quantity: 10,
+        quantity: 1,
         unit: 'Units',
-        deliveryTimeline: '14 calendar days from award',
-        deliveryLocation: 'Dhaka Tech Hub, Gulshan-2, Dhaka',
+        deliveryTimeline: '',
+        deliveryLocation: '',
         description: '',
         technicalSpecs: '',
-        eligibilityCriteria: 'Minimum 3 years experience, verified BIN/TIN, ISO 9001 certification.',
+        eligibilityCriteria: '',
         evaluationCriteria: 'Technical compliance (40%), Total price (35%), Delivery SLA (25%)',
-        requiredDocumentsText:
-          'Trade License\nTIN/BIN Certificate\nOEM Manufacturer Authorization Form\nTechnical Compliance Matrix',
+        requiredDocumentsText: '',
         status: 'Published',
       });
     } catch (err) {
@@ -325,7 +323,7 @@ export default function Tenders() {
                           <Gavel className="w-5 h-5" />
                         </div>
                         <p className="text-sm font-semibold text-slate-800">
-                          {tenders.length === 0 ? 'No tenders published yet' : 'No tenders match your filters'}
+                          {tenders.length === 0 ? 'No tenders are currently available.' : 'No tenders match your filters'}
                         </p>
                         <p className="text-xs text-slate-500">
                           {tenders.length === 0
@@ -568,8 +566,10 @@ export default function Tenders() {
               <input
                 type="number"
                 min="1"
+                required
+                placeholder="Enter estimated budget"
                 value={newTender.estimatedBudget}
-                onChange={(e) => setNewTender({ ...newTender, estimatedBudget: Number(e.target.value) })}
+                onChange={(e) => setNewTender({ ...newTender, estimatedBudget: e.target.value === '' ? '' : Number(e.target.value) })}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 font-mono text-right"
               />
             </div>
@@ -647,6 +647,7 @@ export default function Tenders() {
               rows={3}
               value={newTender.requiredDocumentsText}
               onChange={(e) => setNewTender({ ...newTender, requiredDocumentsText: e.target.value })}
+              placeholder="e.g. Trade License&#10;TIN/BIN Certificate&#10;Technical Compliance Matrix"
               className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 font-mono text-[11px]"
             />
           </div>

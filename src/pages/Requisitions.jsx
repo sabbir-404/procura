@@ -328,7 +328,7 @@ export default function Requisitions() {
                         </div>
                         <p className="text-sm font-semibold text-slate-800">
                           {requisitions.length === 0
-                            ? 'No procurement requisitions yet'
+                            ? 'No requisitions found.'
                             : 'No requisitions match your filters'}
                         </p>
                         <p className="text-xs text-slate-500">

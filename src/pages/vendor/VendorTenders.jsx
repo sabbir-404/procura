@@ -79,8 +79,10 @@ export default function VendorTenders() {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="bg-white rounded-2xl p-10 border border-slate-200 text-center text-xs text-slate-400">
-          No open tenders match your current filter.
+        <div className="bg-white rounded-2xl p-10 border border-slate-200 text-center text-xs text-slate-500">
+          {publishedTenders.length === 0
+            ? 'No tenders are currently available.'
+            : 'No open tenders match your current filter.'}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

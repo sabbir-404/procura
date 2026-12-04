@@ -98,7 +98,11 @@ export default function VendorDashboard() {
               trendPositive={true}
               icon={ShieldCheck}
               accentColor="indigo"
-              subtext={mySupplier?.onTimeDelivery ? `${mySupplier.onTimeDelivery} on-time` : 'Pending first order'}
+              subtext={
+                mySupplier?.onTimeDelivery && mySupplier.onTimeDelivery !== '—'
+                  ? `${mySupplier.onTimeDelivery} on-time`
+                  : 'No completed orders yet'
+              }
             />
           </>
         )}

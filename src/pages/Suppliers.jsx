@@ -42,9 +42,8 @@ export default function Suppliers() {
     contactPerson: '',
     email: '',
     phone: '',
-    location: 'Gulshan, Dhaka',
+    location: '',
     status: 'Active',
-    rating: 4.5,
   });
 
   const totalCount = suppliers.length;
@@ -90,9 +89,8 @@ export default function Suppliers() {
       contactPerson: '',
       email: '',
       phone: '',
-      location: 'Gulshan, Dhaka',
+      location: '',
       status: 'Active',
-      rating: 4.5,
     });
     setShowFormModal(true);
   };
@@ -108,7 +106,6 @@ export default function Suppliers() {
       phone: sup.phone,
       location: sup.location,
       status: sup.status,
-      rating: sup.rating,
     });
     setShowFormModal(true);
   };
@@ -165,7 +162,7 @@ export default function Suppliers() {
         s.contactPerson,
         s.email,
         s.location,
-        s.rating,
+        s.rating != null ? s.rating.toFixed(1) : 'Unrated',
         s.totalOrders,
         s.totalSpendBDT,
         s.status,
@@ -329,7 +326,7 @@ export default function Suppliers() {
                           <Users2 className="w-5 h-5" />
                         </div>
                         <p className="text-sm font-semibold text-slate-800">
-                          {suppliers.length === 0 ? 'No suppliers registered yet' : 'No suppliers match your filters'}
+                          {suppliers.length === 0 ? 'No suppliers have been added yet.' : 'No suppliers match your filters'}
                         </p>
                         <p className="text-xs text-slate-500">
                           {suppliers.length === 0
@@ -384,10 +381,14 @@ export default function Suppliers() {
                       </td>
 
                       <td className="py-3.5 px-4 text-center">
-                        <div className="inline-flex items-center gap-1 font-semibold text-slate-900 bg-amber-50/80 px-2 py-0.5 rounded-md border border-amber-200/70">
-                          <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                          <span>{sup.rating.toFixed(1)}</span>
-                        </div>
+                        {sup.rating != null ? (
+                          <div className="inline-flex items-center gap-1 font-semibold text-slate-900 bg-amber-50/80 px-2 py-0.5 rounded-md border border-amber-200/70">
+                            <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                            <span>{sup.rating.toFixed(1)}</span>
+                          </div>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
                       </td>
 
                       <td className="py-3.5 px-4 text-center font-mono font-medium text-slate-800">
@@ -474,8 +475,14 @@ export default function Suppliers() {
                 <div className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-center">
                   <span className="text-[10px] text-slate-600 block uppercase font-bold">Rating</span>
                   <span className="text-xs font-bold text-amber-600 flex items-center justify-center gap-0.5">
-                    <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
-                    {selectedSupplier.rating.toFixed(1)}
+                    {selectedSupplier.rating != null ? (
+                      <>
+                        <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
+                        {selectedSupplier.rating.toFixed(1)}
+                      </>
+                    ) : (
+                      <span className="text-slate-400">—</span>
+                    )}
                   </span>
                 </div>
               </div>
@@ -645,6 +652,7 @@ export default function Suppliers() {
               <input
                 type="text"
                 required
+                placeholder="City, Country"
                 value={formState.location}
                 onChange={(e) => setFormState({ ...formState, location: e.target.value })}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
