@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   LayoutDashboard,
   FileSpreadsheet,
-  FileText,
   Users2,
   Scale,
   ShoppingBag,
@@ -18,28 +18,31 @@ import {
   Bell,
   Send,
   Store,
-  ShieldCheck,
-  CheckCircle2
+  X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 
-export default function Sidebar({ isCollapsed, setIsCollapsed }) {
+export default function Sidebar({ isCollapsed, setIsCollapsed, mobileOpen, setMobileOpen }) {
   const location = useLocation();
-  const { approvals, tenders, notifications } = useApp();
+  const prefersReduced = useReducedMotion();
+  const { approvals, tenders, notifications, purchaseOrders } = useApp();
   const { currentUser, currentRole } = useAuth();
 
-  const pendingApprovalsCount = approvals.filter(a => a.status === 'Pending').length;
-  const unreadNotifsCount = notifications.filter(n => !n.read).length;
-  const activeTendersCount = tenders.filter(t => t.status === 'Published' || t.status === 'Under Evaluation').length;
+  const pendingApprovalsCount = approvals.filter((a) => a.status === 'Pending').length;
+  const unreadNotifsCount = notifications.filter((n) => !n.read).length;
+  const activeTendersCount = tenders.filter(
+    (t) => t.status === 'Published' || t.status === 'Under Evaluation'
+  ).length;
+  const publishedTendersCount = tenders.filter((t) => t.status === 'Published').length;
 
-  // Role-specific navigation menus
   const getNavItems = () => {
     if (currentRole === 'vendor') {
       return [
         { name: 'Vendor Dashboard', to: '/vendor/dashboard', icon: LayoutDashboard },
-        { name: 'Available Tenders', to: '/vendor/tenders', icon: Gavel, badgeCount: activeTendersCount },
+        { name: 'Available Tenders', to: '/vendor/tenders', icon: Gavel, badgeCount: publishedTendersCount },
         { name: 'My Submitted Bids', to: '/vendor/my-bids', icon: Send },
+        { name: 'Awarded Orders', to: '/purchase-orders', icon: ShoppingBag, badgeCount: purchaseOrders.length },
         { name: 'Notifications', to: '/notifications', icon: Bell, badgeCount: unreadNotifsCount },
         { name: 'Settings & Profile', to: '/settings', icon: Settings },
       ];
@@ -49,8 +52,11 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }) {
       return [
         { name: 'Overview', to: '/dashboard', icon: LayoutDashboard },
         { name: 'Approval Center', to: '/approvals', icon: CheckSquare, badgeCount: pendingApprovalsCount },
-        { name: 'Tenders & Evaluation', to: '/tenders', icon: Gavel, badge: 'Anonymous' },
+        { name: 'Requisitions', to: '/requisitions', icon: FileSpreadsheet },
+        { name: 'Tenders & Evaluation', to: '/tenders', icon: Gavel, badge: 'Blind' },
         { name: 'Quotations', to: '/quotations', icon: Scale, badge: 'AI Match' },
+        { name: 'Suppliers Directory', to: '/suppliers', icon: Users2 },
+        { name: 'Purchase Orders', to: '/purchase-orders', icon: ShoppingBag },
         { name: 'Procurement Analytics', to: '/analytics', icon: BarChart3 },
         { name: 'Notifications', to: '/notifications', icon: Bell, badgeCount: unreadNotifsCount },
         { name: 'Settings', to: '/settings', icon: Settings },
@@ -65,12 +71,12 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }) {
         { name: 'Suppliers Directory', to: '/suppliers', icon: Users2 },
         { name: 'Quotations & AI', to: '/quotations', icon: Scale, badge: 'AI Match' },
         { name: 'Purchase Orders', to: '/purchase-orders', icon: ShoppingBag },
+        { name: 'Analytics', to: '/analytics', icon: BarChart3 },
         { name: 'Notifications', to: '/notifications', icon: Bell, badgeCount: unreadNotifsCount },
         { name: 'Settings', to: '/settings', icon: Settings },
       ];
     }
 
-    // Default / Admin: Full organizational suite
     return [
       { name: 'Overview', to: '/dashboard', icon: LayoutDashboard },
       { name: 'Requisitions', to: '/requisitions', icon: FileSpreadsheet },
@@ -87,24 +93,23 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }) {
 
   const navItems = getNavItems();
 
-  return (
-    <aside
-      className={`bg-white border-r border-slate-200/90 flex flex-col shrink-0 select-none h-screen sticky top-0 z-30 transition-all duration-200 ${
-        isCollapsed ? 'w-20' : 'w-64'
-      }`}
-    >
-      {/* Brand Header */}
+  const renderSidebarContent = (collapsed = false) => (
+    <>
       <div className="h-16 px-4 border-b border-slate-100 flex items-center justify-between">
-        <NavLink to={currentRole === 'vendor' ? '/vendor/dashboard' : '/dashboard'} className="flex items-center gap-3 group overflow-hidden">
+        <NavLink
+          to={currentRole === 'vendor' ? '/vendor/dashboard' : '/dashboard'}
+          onClick={() => setMobileOpen?.(false)}
+          className="flex items-center gap-3 group overflow-hidden"
+        >
           <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-teal-700 to-teal-500 flex items-center justify-center text-white shadow-sm shadow-teal-500/20 group-hover:scale-105 transition-transform shrink-0">
             <Sparkles className="w-5 h-5 text-teal-100" />
           </div>
-          {!isCollapsed && (
+          {!collapsed && (
             <div className="flex flex-col truncate">
               <div className="flex items-center gap-1.5">
                 <span className="text-base font-bold text-slate-900 tracking-tight">Procura</span>
                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200/60 uppercase tracking-wider">
-                  AI SaaS
+                  Live
                 </span>
               </div>
               <span className="text-[11px] text-slate-600 font-medium -mt-0.5">Procurement Platform</span>
@@ -112,26 +117,35 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }) {
           )}
         </NavLink>
 
-        {setIsCollapsed && (
+        {mobileOpen ? (
           <button
-            onClick={() => setIsCollapsed(!isCollapsed)}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-            title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+            onClick={() => setMobileOpen(false)}
+            className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+            aria-label="Close Menu"
           >
-            {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            <X className="w-4 h-4" />
           </button>
+        ) : (
+          setIsCollapsed && (
+            <button
+              onClick={() => setIsCollapsed(!isCollapsed)}
+              className="hidden lg:block p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+              title={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+            >
+              {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            </button>
+          )
         )}
       </div>
 
-      {/* Main Navigation */}
       <div className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-        {!isCollapsed && (
+        {!collapsed && (
           <div className="px-3 mb-2 flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-600">
               {currentRole === 'vendor' ? 'Vendor Portal' : 'Navigation'}
             </span>
             <span className="text-[10px] font-medium text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded border border-teal-200">
-              {currentUser.roleLabel.split(' ')[0]}
+              {currentUser?.roleLabel?.split(' ')[0] || 'User'}
             </span>
           </div>
         )}
@@ -147,9 +161,10 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }) {
             <NavLink
               key={item.name}
               to={item.to}
-              title={isCollapsed ? item.name : undefined}
-              className={`flex items-center ${
-                isCollapsed ? 'justify-center px-2 py-3' : 'justify-between px-3.5 py-2.5'
+              onClick={() => setMobileOpen?.(false)}
+              title={collapsed ? item.name : undefined}
+              className={`relative flex items-center ${
+                collapsed ? 'justify-center px-2 py-3' : 'justify-between px-3.5 py-2.5'
               } rounded-xl text-xs font-medium transition-all ${
                 isActive
                   ? 'bg-teal-50/80 text-teal-800 font-semibold border border-teal-200/60 shadow-xs'
@@ -162,22 +177,22 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }) {
                     isActive ? 'text-teal-600' : 'text-slate-600'
                   }`}
                 />
-                {!isCollapsed && <span>{item.name}</span>}
+                {!collapsed && <span>{item.name}</span>}
               </div>
 
-              {!isCollapsed && item.badge && (
+              {!collapsed && item.badge && (
                 <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-teal-100/70 text-teal-700 border border-teal-200/60">
                   {item.badge}
                 </span>
               )}
 
-              {!isCollapsed && item.badgeCount > 0 && (
+              {!collapsed && item.badgeCount > 0 && (
                 <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
                   {item.badgeCount}
                 </span>
               )}
 
-              {isCollapsed && item.badgeCount > 0 && (
+              {collapsed && item.badgeCount > 0 && (
                 <span className="w-2 h-2 rounded-full bg-amber-500 absolute top-2 right-2" />
               )}
             </NavLink>
@@ -185,32 +200,76 @@ export default function Sidebar({ isCollapsed, setIsCollapsed }) {
         })}
       </div>
 
-      {/* Organization / Role Profile Footer */}
       <div className="p-3 border-t border-slate-100">
-        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:bg-slate-100/60 transition-colors">
+        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-teal-100 text-teal-800 font-bold text-xs flex items-center justify-center shrink-0">
-              {currentRole === 'vendor' ? <Store className="w-4 h-4 text-teal-700" /> : <Building2 className="w-4 h-4 text-teal-700" />}
+              {currentRole === 'vendor' ? (
+                <Store className="w-4 h-4 text-teal-700" />
+              ) : (
+                <Building2 className="w-4 h-4 text-teal-700" />
+              )}
             </div>
-            {!isCollapsed && (
+            {!collapsed && (
               <div className="flex flex-col truncate">
                 <span className="text-xs font-semibold text-slate-800 leading-tight truncate">
-                  {currentUser.organization}
+                  {currentUser?.organization || 'Procura'}
                 </span>
                 <span className="text-[10px] text-teal-700 font-medium truncate">
-                  {currentUser.roleLabel}
+                  {currentUser?.roleLabel}
                 </span>
               </div>
             )}
           </div>
-          {!isCollapsed && (
+          {!collapsed && (
             <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1.5 border-t border-slate-200/60 mt-1.5">
               <span>Currency: BDT (৳)</span>
-              <span className="font-medium text-slate-700">Online</span>
+              <span className="font-medium text-emerald-700 flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                Connected
+              </span>
             </div>
           )}
         </div>
       </div>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      {/* Desktop Sidebar */}
+      <aside
+        className={`hidden lg:flex bg-white border-r border-slate-200/90 flex-col shrink-0 select-none h-screen sticky top-0 z-30 transition-all duration-200 ${
+          isCollapsed ? 'w-20' : 'w-64'
+        }`}
+      >
+        {renderSidebarContent(isCollapsed)}
+      </aside>
+
+      {/* Mobile Drawer */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <div className="fixed inset-0 z-50 lg:hidden flex">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: prefersReduced ? 0 : 0.2 }}
+              className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs"
+              onClick={() => setMobileOpen(false)}
+            />
+            <motion.aside
+              initial={prefersReduced ? { x: 0 } : { x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={prefersReduced ? { x: 0 } : { x: '-100%' }}
+              transition={{ duration: prefersReduced ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+              className="relative w-64 max-w-[80vw] bg-white h-full flex flex-col z-10 shadow-2xl"
+            >
+              {renderSidebarContent(false)}
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

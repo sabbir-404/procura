@@ -1,5 +1,7 @@
 import React from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { TrendingUp, TrendingDown } from 'lucide-react';
+import { AnimatedValue } from './MotionPrimitives';
 
 export default function StatCard({
   title,
@@ -10,6 +12,7 @@ export default function StatCard({
   accentColor = 'teal',
   subtext
 }) {
+  const prefersReduced = useReducedMotion();
   const colorMap = {
     teal: {
       bg: 'bg-teal-50',
@@ -41,7 +44,11 @@ export default function StatCard({
   const currentTheme = colorMap[accentColor] || colorMap.teal;
 
   return (
-    <div className="bg-white rounded-xl p-5 border border-slate-200/90 shadow-sm hover:shadow transition-shadow">
+    <motion.div
+      whileHover={prefersReduced ? undefined : { y: -2 }}
+      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+      className="bg-white rounded-xl p-5 border border-slate-200/90 shadow-xs hover:shadow-md hover:border-slate-300/80 transition-shadow"
+    >
       <div className="flex items-center justify-between">
         <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">{title}</span>
         {Icon && (
@@ -52,7 +59,9 @@ export default function StatCard({
       </div>
 
       <div className="mt-3 flex items-baseline gap-2">
-        <span className="text-2xl font-bold tracking-tight text-slate-900">{value}</span>
+        <span className="text-2xl font-bold tracking-tight text-slate-900">
+          <AnimatedValue value={value} />
+        </span>
       </div>
 
       {(comparison || subtext) && (
@@ -74,7 +83,7 @@ export default function StatCard({
           {subtext && <span className="text-slate-500">{subtext}</span>}
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }
 

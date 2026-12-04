@@ -1,188 +1,261 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   Sparkles,
-  Shield,
-  User,
-  Store,
   Lock,
   Mail,
   ArrowRight,
+  ArrowLeft,
+  Loader2,
+  AlertCircle,
   CheckCircle2,
-  Building2,
-  FileText
+  Store,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 
 export default function Login() {
   const navigate = useNavigate();
-  const { loginAs, allRoles } = useAuth();
+  const location = useLocation();
+  const prefersReduced = useReducedMotion();
+  const { isAuthenticated, currentRole, signIn, resetPassword } = useAuth();
   const { addToast } = useApp();
 
-  const [email, setEmail] = useState('alex.morgan@apexcorp.com.bd');
-  const [password, setPassword] = useState('••••••••••••');
-  const [rememberMe, setRememberMe] = useState(true);
+  const [mode, setMode] = useState('signin'); // 'signin' | 'reset'
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [infoMsg, setInfoMsg] = useState('');
 
-  const handleStandardSubmit = (e) => {
+  useEffect(() => {
+    if (isAuthenticated && currentRole) {
+      const target =
+        location.state?.from &&
+        location.state.from !== '/login' &&
+        location.state.from !== '/register'
+          ? location.state.from
+          : currentRole === 'vendor'
+          ? '/vendor/dashboard'
+          : '/dashboard';
+      navigate(target, { replace: true });
+    }
+  }, [isAuthenticated, currentRole, navigate, location.state]);
+
+  const handleSignIn = async (e) => {
     e.preventDefault();
-    loginAs('admin');
-    addToast('Signed in as Organization Administrator (Alex Morgan)', 'success');
-    navigate('/dashboard');
+    setErrorMsg('');
+    setInfoMsg('');
+    if (!email.trim() || !password) {
+      setErrorMsg('Please enter both your email address and password.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const { profile } = await signIn(email, password);
+      const role = profile?.role || 'vendor';
+      addToast(`Signed in as ${profile?.name || email}`, 'success');
+      navigate(role === 'vendor' ? '/vendor/dashboard' : '/dashboard', { replace: true });
+    } catch (err) {
+      setErrorMsg(err.message || 'Invalid email or password.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleSelectDemoRole = (roleKey) => {
-    loginAs(roleKey);
-    const selected = allRoles.find(r => r.key === roleKey);
-    addToast(`Authenticated as ${selected.roleLabel} (${selected.name})`, 'success');
-    if (roleKey === 'vendor') {
-      navigate('/vendor/dashboard');
-    } else {
-      navigate('/dashboard');
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    setErrorMsg('');
+    setInfoMsg('');
+    if (!email.trim()) {
+      setErrorMsg('Enter your registered email address to receive a password recovery link.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await resetPassword(email);
+      setInfoMsg(`Password recovery instructions sent to ${email.trim()}.`);
+    } catch (err) {
+      setErrorMsg(err.message || 'Could not send reset email.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8 text-slate-800 relative overflow-hidden font-sans">
-      {/* Decorative ambient lights */}
+    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 flex flex-col justify-center py-10 sm:px-6 lg:px-8 text-slate-800 relative overflow-hidden font-sans">
       <div className="absolute top-0 right-1/4 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
 
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center z-10">
-        <div className="inline-flex items-center gap-3 mb-3">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-teal-500 to-teal-400 flex items-center justify-center text-white shadow-lg shadow-teal-500/20">
-            <Sparkles className="w-6 h-6 text-slate-950" />
+      <div className="sm:mx-auto sm:w-full sm:max-w-md z-10 px-4">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white transition-colors mb-6"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Back to Procura Home</span>
+        </Link>
+
+        <div className="text-center">
+          <div className="inline-flex items-center gap-3 mb-3">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-teal-500 to-teal-400 flex items-center justify-center text-white shadow-lg shadow-teal-500/20">
+              <Sparkles className="w-6 h-6 text-slate-950" />
+            </div>
+            <span className="text-2xl font-bold text-white tracking-tight">Procura</span>
           </div>
-          <span className="text-2xl font-bold text-white tracking-tight">Procura</span>
-        </div>
-        <h2 className="text-xl font-bold text-white tracking-tight">
-          AI-Powered Procurement Platform
-        </h2>
-        <p className="mt-1 text-xs text-slate-400">
-          Sign in to access corporate tenders, vendor management, and anonymous bidding
-        </p>
-      </div>
-
-      <div className="mt-6 sm:mx-auto sm:w-full sm:max-w-xl z-10 px-4">
-        <div className="bg-white py-8 px-6 sm:px-10 shadow-2xl rounded-2xl border border-slate-200">
-          {/* Quick Demo Role Switcher */}
-          <div className="mb-6 p-4 rounded-xl bg-slate-50 border border-slate-200">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-teal-600" />
-                Instant Demo Access (Select Role)
-              </span>
-              <span className="text-[10px] text-teal-700 bg-teal-100 font-semibold px-2 py-0.5 rounded-full">
-                No Password Required
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-500 mb-3">
-              Explore role-based navigation and functionality without real backend credentials:
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {allRoles.map((r) => (
-                <button
-                  key={r.key}
-                  type="button"
-                  onClick={() => handleSelectDemoRole(r.key)}
-                  className="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-white hover:border-teal-400 hover:shadow-xs transition-all text-left group cursor-pointer"
-                >
-                  <div className="p-2 rounded-lg bg-slate-100 group-hover:bg-teal-50 text-slate-700 group-hover:text-teal-700 transition-colors shrink-0 mt-0.5">
-                    {r.key === 'vendor' ? (
-                      <Store className="w-4 h-4" />
-                    ) : r.key === 'approver' ? (
-                      <Shield className="w-4 h-4" />
-                    ) : r.key === 'procurement_officer' ? (
-                      <FileText className="w-4 h-4" />
-                    ) : (
-                      <Building2 className="w-4 h-4" />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <span className="text-xs font-bold text-slate-900 group-hover:text-teal-700 block truncate">
-                      {r.roleLabel}
-                    </span>
-                    <span className="text-[11px] text-slate-500 block truncate">{r.name}</span>
-                    <span className="text-[10px] text-slate-400 block truncate">{r.organization}</span>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="relative my-4">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-200" />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-white px-2 text-slate-400 font-semibold">Or enter credentials</span>
-            </div>
-          </div>
-
-          {/* Standard Form */}
-          <form className="space-y-4 text-xs" onSubmit={handleStandardSubmit}>
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">Corporate Email</label>
-              <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">Password</label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="rounded text-teal-600 focus:ring-teal-500"
-                />
-                <span className="text-slate-600">Remember session</span>
-              </label>
-
-              <button
-                type="button"
-                onClick={() => addToast('Password reset link simulated to corporate email', 'info')}
-                className="font-semibold text-teal-700 hover:underline"
-              >
-                Forgot password?
-              </button>
-            </div>
-
-            <button
-              type="submit"
-              className="w-full py-2.5 px-4 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg shadow-sm shadow-teal-600/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <span>Sign In to Procura</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </form>
-
-          <p className="mt-4 text-[11px] text-center text-slate-400">
-            Frontend Demonstration Prototype • Backend authentication & RBAC integration pending
+          <h1 className="text-xl font-bold text-white tracking-tight">
+            {mode === 'signin' ? 'Sign in to your account' : 'Reset your password'}
+          </h1>
+          <p className="mt-1 text-xs text-slate-400">
+            Access your procurement workspace or vendor bidding portal
           </p>
         </div>
       </div>
+
+      <motion.div
+        initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: prefersReduced ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
+        className="mt-6 sm:mx-auto sm:w-full sm:max-w-md z-10 px-4"
+      >
+        <div className="bg-white py-8 px-6 sm:px-8 shadow-2xl rounded-2xl border border-slate-200 space-y-5">
+          {errorMsg && (
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          {infoMsg && (
+            <div className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs flex items-start gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{infoMsg}</span>
+            </div>
+          )}
+
+          {mode === 'signin' ? (
+            <form className="space-y-4 text-xs" onSubmit={handleSignIn}>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Email Address</label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@company.com"
+                    className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-semibold text-slate-700">Password</label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('reset');
+                      setErrorMsg('');
+                      setInfoMsg('');
+                    }}
+                    className="font-semibold text-teal-700 hover:underline cursor-pointer"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="password"
+                    required
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full py-2.5 px-4 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-60 rounded-lg shadow-sm shadow-teal-600/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>Sign In</span>
+                {!submitting && <ArrowRight className="w-4 h-4" />}
+              </button>
+            </form>
+          ) : (
+            <form className="space-y-4 text-xs" onSubmit={handleResetPassword}>
+              <p className="text-slate-600 leading-relaxed">
+                Enter your registered corporate email address and we will send a password recovery link.
+              </p>
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Email Address</label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@company.com"
+                  className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('signin');
+                    setErrorMsg('');
+                    setInfoMsg('');
+                  }}
+                  className="px-4 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
+                >
+                  Back
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="flex-1 py-2.5 px-4 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-60 rounded-lg cursor-pointer flex items-center justify-center gap-2"
+                >
+                  {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>Send Recovery Link</span>
+                </button>
+              </div>
+            </form>
+          )}
+
+          <div className="pt-4 border-t border-slate-100 space-y-3">
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold text-slate-900">New Supplier or Vendor?</p>
+                <p className="text-[11px] text-slate-500">Register to participate in open tenders</p>
+              </div>
+              <Link
+                to="/register"
+                className="px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors"
+              >
+                <Store className="w-3.5 h-3.5" />
+                <span>Register</span>
+              </Link>
+            </div>
+
+            <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
+              <ShieldCheck className="w-3.5 h-3.5 text-teal-600" />
+              <span>Internal staff accounts are provisioned by Organization Administrators</span>
+            </div>
+          </div>
+        </div>
+      </motion.div>
     </div>
   );
 }
-

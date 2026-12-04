@@ -1,36 +1,49 @@
-import { storageService } from './storageService';
-import { INITIAL_NOTIFICATIONS } from '../data/notifications';
+import { supabase } from '../utils/supabase';
 
 export const notificationService = {
-  getNotifications() {
-    return storageService.get(storageService.KEYS.NOTIFICATIONS, INITIAL_NOTIFICATIONS);
+  async getNotifications(userId) {
+    const [{ data: notifs, error: nErr }, { data: reads, error: rErr }] = await Promise.all([
+      supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(50),
+      userId
+        ? supabase.from('notification_reads').select('notification_id').eq('user_id', userId)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+
+    if (nErr) throw nErr;
+    const readSet = new Set((!rErr && reads ? reads : []).map((r) => r.notification_id));
+
+    return (notifs || []).map((n) => ({
+      id: n.id,
+      category: n.category,
+      title: n.title,
+      message: n.message,
+      link: n.link || '/dashboard',
+      priority: n.priority || 'normal',
+      read: readSet.has(n.id),
+      createdAt: n.created_at,
+    }));
   },
 
-  markAsRead(id) {
-    const list = this.getNotifications();
-    const updated = list.map(n => (n.id === id ? { ...n, read: true } : n));
-    storageService.set(storageService.KEYS.NOTIFICATIONS, updated);
-    return updated;
+  async markAsRead(notificationId, userId) {
+    if (!userId) return;
+    const { error } = await supabase
+      .from('notification_reads')
+      .upsert(
+        { notification_id: notificationId, user_id: userId },
+        { onConflict: 'notification_id,user_id' }
+      );
+    if (error) throw error;
   },
 
-  markAllAsRead() {
-    const list = this.getNotifications();
-    const updated = list.map(n => ({ ...n, read: true }));
-    storageService.set(storageService.KEYS.NOTIFICATIONS, updated);
-    return updated;
+  async markAllAsRead(notificationIds, userId) {
+    if (!userId || !notificationIds?.length) return;
+    const rows = notificationIds.map((nid) => ({
+      notification_id: nid,
+      user_id: userId,
+    }));
+    const { error } = await supabase
+      .from('notification_reads')
+      .upsert(rows, { onConflict: 'notification_id,user_id' });
+    if (error) throw error;
   },
-
-  addNotification(notif) {
-    const list = this.getNotifications();
-    const newNotif = {
-      ...notif,
-      id: `NOTIF-${Date.now().toString().slice(-4)}`,
-      timestamp: 'Just now',
-      read: false
-    };
-    const updated = [newNotif, ...list];
-    storageService.set(storageService.KEYS.NOTIFICATIONS, updated);
-    return newNotif;
-  }
 };
-

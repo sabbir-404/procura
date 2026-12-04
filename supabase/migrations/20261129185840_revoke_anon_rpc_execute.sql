@@ -1,0 +1,41 @@
+-- Hardening: Revoke anon & PUBLIC execute privileges on all SECURITY DEFINER functions
+REVOKE ALL ON FUNCTION public.get_my_role() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.get_my_supplier_id() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.is_internal_user() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.prevent_role_escalation() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.get_tender_bid_counts() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.get_evaluation_bids(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.get_vendor_own_bids() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.submit_vendor_bid(uuid, numeric, integer, text, text, text, jsonb) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.withdraw_vendor_bid(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.evaluate_bid(uuid, numeric, text, text, jsonb) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.reveal_bidder_identity(uuid, text, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.award_tender_bid(uuid, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.send_bid_clarification(uuid, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.respond_bid_clarification(uuid, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.submit_requisition_with_approval(uuid, text, text, date, text, text, uuid, text, text, numeric, text, jsonb, jsonb) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.process_approval_decision(uuid, text, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.create_purchase_order(uuid, text, date, text, uuid, text, jsonb) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.update_purchase_order_status(uuid, text, text, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.admin_update_user_role(uuid, text, uuid) FROM PUBLIC, anon;
+
+-- Ensure authenticated role retains execute on intended client RPCs only
+GRANT EXECUTE ON FUNCTION public.get_my_role() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_my_supplier_id() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_internal_user() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_tender_bid_counts() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_evaluation_bids(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_vendor_own_bids() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.submit_vendor_bid(uuid, numeric, integer, text, text, text, jsonb) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.withdraw_vendor_bid(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.evaluate_bid(uuid, numeric, text, text, jsonb) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.reveal_bidder_identity(uuid, text, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.award_tender_bid(uuid, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.send_bid_clarification(uuid, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.respond_bid_clarification(uuid, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.submit_requisition_with_approval(uuid, text, text, date, text, text, uuid, text, text, numeric, text, jsonb, jsonb) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.process_approval_decision(uuid, text, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.create_purchase_order(uuid, text, date, text, uuid, text, jsonb) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.update_purchase_order_status(uuid, text, text, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_update_user_role(uuid, text, uuid) TO authenticated;
