@@ -24,7 +24,7 @@ import { useApp } from '../../context/AppContext';
 export default function RegisterVendor() {
   const navigate = useNavigate();
   const prefersReduced = useReducedMotion();
-  const { isAuthenticated, currentRole, signUpVendor } = useAuth();
+  const { isAuthenticated, currentRole, signUpVendor, resendVendorVerification } = useAuth();
   const { addToast } = useApp();
 
   const [formData, setFormData] = useState({
@@ -40,6 +40,8 @@ export default function RegisterVendor() {
     confirmPassword: '',
   });
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
@@ -87,8 +89,10 @@ export default function RegisterVendor() {
         addToast(`Vendor portal account created for ${formData.organizationName}!`, 'success');
         navigate('/vendor/dashboard', { replace: true });
       } else {
+        setPendingEmail(formData.email.trim().toLowerCase());
         setSuccessMsg(
-          'Registration submitted! Please check your email inbox to confirm your address before signing in.'
+          res.message ||
+            'Registration submitted! Please check your email inbox to confirm your address before signing in.'
         );
       }
     } catch (err) {
@@ -150,11 +154,33 @@ export default function RegisterVendor() {
           {successMsg && (
             <div className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-              <div>
+              <div className="space-y-2">
                 <p>{successMsg}</p>
-                <Link to="/login" className="inline-block mt-1.5 font-bold text-teal-700 hover:underline">
-                  Proceed to Sign In →
-                </Link>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link to="/login" className="font-bold text-teal-700 hover:underline">
+                    Proceed to Sign In →
+                  </Link>
+                  {pendingEmail && (
+                    <button
+                      type="button"
+                      disabled={resending}
+                      onClick={async () => {
+                        setResending(true);
+                        try {
+                          const r = await resendVendorVerification(pendingEmail);
+                          addToast(r?.message || 'Verification email resent.', 'info');
+                        } catch (err) {
+                          addToast(err.message || 'Could not resend verification email.', 'error');
+                        } finally {
+                          setResending(false);
+                        }
+                      }}
+                      className="font-semibold text-slate-700 hover:text-teal-800 underline cursor-pointer disabled:opacity-50"
+                    >
+                      {resending ? 'Resending...' : 'Resend Verification Email'}
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           )}

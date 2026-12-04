@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Building2, User, Shield, Save, Users, Loader2, UserPlus, Trash2 } from 'lucide-react';
+import { Building2, User, Shield, Save, Users, Loader2, UserPlus, Trash2, KeyRound } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
 import { organizationService } from '../../services/organizationService';
 import Modal from '../../components/Modal';
 
 export default function Settings() {
-  const { currentUser, currentRole, updateProfile } = useAuth();
+  const { currentUser, currentRole, updateProfile, updatePassword } = useAuth();
   const { organization, suppliers, updateOrganizationSettings, addToast } = useApp();
 
   const isAdmin = currentRole === 'admin';
@@ -20,6 +20,12 @@ export default function Settings() {
     phone: '',
     location: '',
   });
+
+  const [passwordForm, setPasswordForm] = useState({
+    newPassword: '',
+    confirmPassword: '',
+  });
+  const [updatingPassword, setUpdatingPassword] = useState(false);
 
   const [orgData, setOrgData] = useState({
     name: '',
@@ -106,6 +112,28 @@ export default function Settings() {
       addToast(err.message || 'Failed to save profile.', 'error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleRotatePassword = async (e) => {
+    e.preventDefault();
+    if (passwordForm.newPassword.length < 10) {
+      addToast('Replacement password must be at least 10 characters long.', 'error');
+      return;
+    }
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      addToast('New password and confirmation do not match.', 'error');
+      return;
+    }
+    setUpdatingPassword(true);
+    try {
+      await updatePassword(passwordForm.newPassword);
+      setPasswordForm({ newPassword: '', confirmPassword: '' });
+      addToast('Account password rotated securely via Supabase Auth.', 'success');
+    } catch (err) {
+      addToast(err.message || 'Could not update password.', 'error');
+    } finally {
+      setUpdatingPassword(false);
     }
   };
 
@@ -347,6 +375,61 @@ export default function Settings() {
               </button>
             </div>
           </form>
+
+          {/* Account Security & Password Rotation */}
+          <div className="pt-6 mt-2 border-t border-slate-200 space-y-4">
+            <div className="flex items-center gap-2">
+              <KeyRound className="w-4 h-4 text-teal-600" />
+              <div>
+                <h4 className="text-sm font-bold text-slate-900">Account Security & Password Rotation</h4>
+                <p className="text-xs text-slate-500">
+                  Update your password securely via Supabase Auth (minimum 10 characters recommended).
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleRotatePassword} className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="font-semibold text-slate-700">New Password *</label>
+                  <input
+                    type="password"
+                    required
+                    minLength={10}
+                    autoComplete="new-password"
+                    value={passwordForm.newPassword}
+                    onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
+                    placeholder="Minimum 10 characters"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-semibold text-slate-700">Confirm New Password *</label>
+                  <input
+                    type="password"
+                    required
+                    minLength={10}
+                    autoComplete="new-password"
+                    value={passwordForm.confirmPassword}
+                    onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
+                    placeholder="Repeat new password"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={updatingPassword}
+                  className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  {updatingPassword ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <KeyRound className="w-3.5 h-3.5" />}
+                  <span>Update Password</span>
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 

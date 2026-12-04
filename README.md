@@ -75,11 +75,30 @@ node tests/e2e/procura.regression.mjs
 
 ## Deploying to Vercel
 
-1. Push the repository to GitHub (ensure `.env` is excluded — already configured in `.gitignore`).
-2. Import the repository in **Vercel** (Framework Preset: **Vite**, Build Command: `npm run build`, Output Directory: `dist`).
-3. Add Environment Variables in Vercel Project Settings:
+1. Push the repository to GitHub (`git push origin main`; `.env` is excluded via `.gitignore`).
+2. Import `sabbir-404/procura` in **Vercel** (`Framework Preset: Vite`, `Build Command: npm run build`, `Output Directory: dist`).
+3. Configure **only** these frontend Environment Variables in Vercel Project Settings (never add `SUPABASE_SERVICE_ROLE_KEY`):
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_PUBLISHABLE_KEY`
-4. `vercel.json` is already configured with SPA rewrites so direct links and refreshes on nested routes work seamlessly.
-5. In Supabase Dashboard → **Authentication → URL Configuration**, add your production Vercel URL (`https://your-app.vercel.app`) to **Site URL** and **Redirect URLs** for password reset / email confirmation links.
-6. Recommended: Enable **Leaked Password Protection** in Supabase Dashboard → **Authentication → Attack Protection**.
+4. `vercel.json` is pre-configured with SPA rewrites so direct links and browser refreshes on nested routes work seamlessly.
+5. In Supabase Dashboard → **Authentication → URL Configuration**:
+   - Set **Site URL** to your production Vercel URL (`https://your-app.vercel.app`).
+   - Add `https://your-app.vercel.app/**` to **Redirect URLs** for email verification and password recovery callbacks.
+
+---
+
+## Production Security Hardening Checklist
+
+### 1. Enabling Vendor Email Verification (Custom SMTP Required)
+Supabase's default built-in mailer is rate-limited (~2 emails/hour). Until a custom SMTP provider is configured, `register-vendor` operates in an explicitly documented interim onboarding mode (`REQUIRE_VENDOR_EMAIL_VERIFICATION` unset/false). To enforce mandatory email verification before vendor login:
+1. Configure a custom SMTP provider (e.g., Resend, Postmark, SendGrid, or AWS SES) in Supabase Dashboard → **Project Settings → Authentication → SMTP Settings**.
+2. Set the following Edge Function secrets in Supabase Dashboard → **Edge Functions → Secrets** (or `supabase secrets set`):
+   ```bash
+   REQUIRE_VENDOR_EMAIL_VERIFICATION=true
+   PUBLIC_SITE_URL=https://your-app.vercel.app
+   ```
+3. Once enabled, `register-vendor` creates unverified accounts (`email_confirm: false`), dispatches a verification link via your custom SMTP provider, blocks unverified vendors from obtaining a session, and activates the **Resend Verification Email** flow on `/register` and `/login`.
+
+### 2. Administrator Password Rotation & Attack Protection
+1. Sign in as the initial Organization Administrator and immediately rotate the password in **Settings → My Profile → Account Security & Password Rotation** (or directly in Supabase Dashboard → **Authentication → Users**).
+2. Enable **Leaked Password Protection** in Supabase Dashboard → **Authentication → Attack Protection**.

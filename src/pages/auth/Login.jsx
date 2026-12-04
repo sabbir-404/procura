@@ -20,15 +20,20 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const prefersReduced = useReducedMotion();
-  const { isAuthenticated, currentRole, signIn, resetPassword } = useAuth();
+  const { isAuthenticated, currentRole, signIn, resetPassword, resendVendorVerification } = useAuth();
   const { addToast } = useApp();
 
   const [mode, setMode] = useState('signin'); // 'signin' | 'reset'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [infoMsg, setInfoMsg] = useState('');
+  const [infoMsg, setInfoMsg] = useState(() =>
+    new URLSearchParams(location.search).get('verified') === '1'
+      ? 'Email address verified! You may now sign in to your Procura account.'
+      : ''
+  );
 
   useEffect(() => {
     if (isAuthenticated && currentRole) {
@@ -126,7 +131,32 @@ export default function Login() {
           {errorMsg && (
             <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{errorMsg}</span>
+              <div className="space-y-1.5">
+                <span>{errorMsg}</span>
+                {errorMsg.toLowerCase().includes('not confirmed') && email.trim() && (
+                  <div>
+                    <button
+                      type="button"
+                      disabled={resending}
+                      onClick={async () => {
+                        setResending(true);
+                        try {
+                          const r = await resendVendorVerification(email);
+                          setInfoMsg(r?.message || 'Verification email sent.');
+                          setErrorMsg('');
+                        } catch (err) {
+                          setErrorMsg(err.message || 'Could not resend verification email.');
+                        } finally {
+                          setResending(false);
+                        }
+                      }}
+                      className="font-semibold text-rose-800 underline cursor-pointer disabled:opacity-50"
+                    >
+                      {resending ? 'Sending link...' : 'Resend verification email'}
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

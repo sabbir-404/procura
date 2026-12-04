@@ -67,12 +67,52 @@ Deno.serve(async (req: Request) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
+    // Explicit deployment toggle: set REQUIRE_VENDOR_EMAIL_VERIFICATION=true once custom SMTP is configured
+    const requireEmailVerification =
+      Deno.env.get("REQUIRE_VENDOR_EMAIL_VERIFICATION")?.toLowerCase() === "true";
+    const configuredSiteUrl = Deno.env.get("PUBLIC_SITE_URL")?.replace(/\/+$/, "") || "";
+
     const adminClient = createClient(supabaseUrl, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
     const body = await req.json();
+    const action = String(body.action || "register").trim();
     const email = String(body.email || "").trim().toLowerCase();
+
+    if (!email || !EMAIL_REGEX.test(email) || email.length > 254) {
+      return jsonResponse({ error: "Please provide a valid corporate email address." }, 400);
+    }
+
+    if (action === "resend_verification") {
+      if (!requireEmailVerification) {
+        return jsonResponse(
+          { error: "Email verification is not currently enabled on this deployment." },
+          400
+        );
+      }
+      if (!anonKey) {
+        return jsonResponse({ error: "Verification mail client is not configured." }, 500);
+      }
+      const redirectOrigin = configuredSiteUrl || req.headers.get("origin") || "";
+      const publicClient = createClient(supabaseUrl, anonKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+      const { error: resendErr } = await publicClient.auth.resend({
+        type: "signup",
+        email,
+        options: redirectOrigin ? { emailRedirectTo: `${redirectOrigin}/login?verified=1` } : undefined,
+      });
+      if (resendErr) {
+        return jsonResponse({ error: resendErr.message || "Could not resend verification email." }, 400);
+      }
+      return jsonResponse({
+        success: true,
+        message: "If an unverified account exists for this email, a new verification link has been sent.",
+      });
+    }
+
     const password = String(body.password || "");
     const fullName = String(body.fullName || "").trim();
     const organizationName = String(body.organizationName || "").trim();
@@ -83,9 +123,6 @@ Deno.serve(async (req: Request) => {
     const tradeLicense = String(body.tradeLicense || "").trim().slice(0, 80);
     const tinBin = String(body.tinBin || "").trim().slice(0, 80);
 
-    if (!email || !EMAIL_REGEX.test(email) || email.length > 254) {
-      return jsonResponse({ error: "Please provide a valid corporate email address." }, 400);
-    }
     if (password.length < 8 || password.length > 128) {
       return jsonResponse({ error: "Password must be between 8 and 128 characters." }, 400);
     }
@@ -99,7 +136,7 @@ Deno.serve(async (req: Request) => {
     const { data: created, error: createErr } = await adminClient.auth.admin.createUser({
       email,
       password,
-      email_confirm: true,
+      email_confirm: !requireEmailVerification,
       user_metadata: {
         full_name: fullName,
         organization_name: organizationName,
@@ -136,6 +173,42 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    if (requireEmailVerification) {
+      const redirectOrigin = configuredSiteUrl || req.headers.get("origin") || "";
+      if (anonKey) {
+        const publicClient = createClient(supabaseUrl, anonKey, {
+          auth: { autoRefreshToken: false, persistSession: false },
+        });
+        const { error: mailErr } = await publicClient.auth.resend({
+          type: "signup",
+          email,
+          options: redirectOrigin ? { emailRedirectTo: `${redirectOrigin}/login?verified=1` } : undefined,
+        });
+        if (mailErr) {
+          await adminClient.auth.admin.deleteUser(created.user.id);
+          return jsonResponse(
+            { error: "Verification email could not be dispatched. Please try again later." },
+            502
+          );
+        }
+      }
+
+      return jsonResponse(
+        {
+          user: {
+            id: created.user.id,
+            email: created.user.email,
+            role: "vendor",
+            supplierId: verifiedProfile.supplier_id,
+          },
+          requiresEmailVerification: true,
+          message:
+            "Registration submitted! Please confirm your email address via the verification link sent to your inbox before signing in.",
+        },
+        201
+      );
+    }
+
     return jsonResponse(
       {
         user: {
@@ -144,6 +217,7 @@ Deno.serve(async (req: Request) => {
           role: "vendor",
           supplierId: verifiedProfile.supplier_id,
         },
+        requiresEmailVerification: false,
       },
       201
     );

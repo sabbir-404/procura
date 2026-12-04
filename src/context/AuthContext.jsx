@@ -149,7 +149,19 @@ export function AuthProvider({ children }) {
       throw new Error(fnData.error);
     }
 
-    // Sign in the newly provisioned vendor account immediately
+    // When REQUIRE_VENDOR_EMAIL_VERIFICATION=true on the Edge Function, do not attempt login until confirmed
+    if (fnData?.requiresEmailVerification) {
+      return {
+        session: null,
+        user: fnData.user || null,
+        requiresEmailVerification: true,
+        message:
+          fnData.message ||
+          'Registration submitted! Please confirm your email address via the link sent to your inbox before signing in.',
+      };
+    }
+
+    // Sign in the newly provisioned vendor account immediately (interim mode while custom SMTP is pending)
     const { data: signInData, error: signInErr } = await supabase.auth.signInWithPassword({
       email: email.trim().toLowerCase(),
       password,
@@ -160,7 +172,36 @@ export function AuthProvider({ children }) {
     }
 
     const profile = await loadUserProfile(signInData.session);
-    return { ...signInData, profile };
+    return { ...signInData, profile, requiresEmailVerification: false };
+  };
+
+  const resendVendorVerification = async (email) => {
+    const { data, error } = await supabase.functions.invoke('register-vendor', {
+      body: { action: 'resend_verification', email: email.trim().toLowerCase() },
+    });
+    if (error) {
+      let msg = error.message || 'Could not resend verification email.';
+      if (error.context) {
+        try {
+          const parsed = await error.context.json();
+          if (parsed?.error) msg = parsed.error;
+        } catch {
+          // ignore
+        }
+      }
+      throw new Error(msg);
+    }
+    if (data?.error) throw new Error(data.error);
+    return data;
+  };
+
+  const updatePassword = async (newPassword) => {
+    if (!newPassword || newPassword.length < 8) {
+      throw new Error('New password must be at least 8 characters long.');
+    }
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) throw error;
+    return true;
   };
 
   const signOut = async () => {
@@ -216,8 +257,10 @@ export function AuthProvider({ children }) {
         authError,
         signIn,
         signUpVendor,
+        resendVendorVerification,
         signOut,
         resetPassword,
+        updatePassword,
         updateProfile,
         refreshProfile,
       }}
