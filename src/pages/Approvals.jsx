@@ -13,6 +13,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import StatusBadge from '../components/StatusBadge';
+import SummaryCard from '../components/SummaryCard';
 import Modal from '../components/Modal';
 import { TableSkeleton } from '../components/MotionPrimitives';
 import { documentService } from '../services/documentService';
@@ -90,7 +91,7 @@ export default function Approvals() {
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-slate-600 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-xs">
+          <span className="text-xs font-semibold text-slate-600 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm">
             Signing Authority:{' '}
             <strong className="text-teal-700">
               {currentUser?.roleLabel} ({currentUser?.name})
@@ -100,52 +101,35 @@ export default function Approvals() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-4.5 rounded-xl border border-slate-200/90 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-semibold uppercase tracking-wider">Awaiting Action</span>
-            <div className="p-1.5 rounded-lg bg-amber-50 text-amber-600">
-              <Clock className="w-4 h-4" />
-            </div>
-          </div>
-          <span className="text-2xl font-bold text-amber-600 mt-2 block">{pendingCount}</span>
-          <span className="text-[11px] text-amber-700/80 mt-0.5 block">Requires formal sign-off</span>
-        </div>
-
-        <div className="bg-white p-4.5 rounded-xl border border-slate-200/90 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-semibold uppercase tracking-wider">Approved Requests</span>
-            <div className="p-1.5 rounded-lg bg-teal-50 text-teal-600">
-              <CheckCircle2 className="w-4 h-4" />
-            </div>
-          </div>
-          <span className="text-2xl font-bold text-teal-600 mt-2 block">{approvedCount}</span>
-          <span className="text-[11px] text-teal-700/80 mt-0.5 block">
-            BDT {(approvedValue / 1_000_000).toFixed(2)}M authorized
-          </span>
-        </div>
-
-        <div className="bg-white p-4.5 rounded-xl border border-slate-200/90 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-semibold uppercase tracking-wider">Rejected Requests</span>
-            <div className="p-1.5 rounded-lg bg-rose-50 text-rose-600">
-              <XCircle className="w-4 h-4" />
-            </div>
-          </div>
-          <span className="text-2xl font-bold text-rose-600 mt-2 block">{rejectedCount}</span>
-          <span className="text-[11px] text-slate-500 mt-0.5 block">Declined under policy</span>
-        </div>
-
-        <div className="bg-white p-4.5 rounded-xl border border-slate-200/90 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-semibold uppercase tracking-wider">Changes Requested</span>
-            <div className="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
-              <TrendingDown className="w-4 h-4" />
-            </div>
-          </div>
-          <span className="text-2xl font-bold text-slate-900 mt-2 block">{changesCount}</span>
-          <span className="text-[11px] text-slate-500 mt-0.5 block">Returned to requester</span>
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <SummaryCard
+          label="Awaiting Action"
+          value={pendingCount}
+          subtitle="Requires formal sign-off"
+          icon={Clock}
+          tone="amber"
+        />
+        <SummaryCard
+          label="Approved Requests"
+          value={approvedCount}
+          subtitle={`BDT ${(approvedValue / 1_000_000).toFixed(2)}M authorized`}
+          icon={CheckCircle2}
+          tone="teal"
+        />
+        <SummaryCard
+          label="Rejected Requests"
+          value={rejectedCount}
+          subtitle="Declined under policy"
+          icon={XCircle}
+          tone="rose"
+        />
+        <SummaryCard
+          label="Changes Requested"
+          value={changesCount}
+          subtitle="Returned to requester"
+          icon={TrendingDown}
+          tone="indigo"
+        />
       </div>
 
       {/* Tabs */}
@@ -156,7 +140,7 @@ export default function Approvals() {
             onClick={() => setActiveTab(tab)}
             className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
               activeTab === tab
-                ? 'bg-teal-600 text-white shadow-xs'
+                ? 'bg-teal-600 text-white shadow-sm'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
@@ -178,7 +162,7 @@ export default function Approvals() {
       {dataLoading && approvals.length === 0 ? (
         <TableSkeleton rows={5} cols={8} />
       ) : (
-        <div className="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
+        <div className="procura-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>

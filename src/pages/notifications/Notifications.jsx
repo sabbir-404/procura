@@ -62,7 +62,7 @@ export default function Notifications() {
             onClick={() => setFilterTab(tab)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
               filterTab === tab
-                ? 'bg-teal-600 text-white shadow-xs'
+                ? 'bg-teal-600 text-white shadow-sm'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
           >
@@ -71,7 +71,7 @@ export default function Notifications() {
         ))}
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200/90 shadow-xs divide-y divide-slate-100">
+      <div className="bg-white rounded-xl border border-slate-200/90 shadow-card divide-y divide-slate-100">
         {filteredNotifs.length === 0 ? (
           <div className="py-12 text-center text-slate-400 text-xs">No notifications in this view.</div>
         ) : (

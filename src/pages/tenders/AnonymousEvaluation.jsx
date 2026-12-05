@@ -183,7 +183,7 @@ export default function AnonymousEvaluation() {
         <div className="flex items-center gap-2 flex-wrap">
           <button
             onClick={() => setShowAuditLogsModal(true)}
-            className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer shadow-xs"
+            className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer shadow-sm"
           >
             <Shield className="w-3.5 h-3.5 text-indigo-600" />
             <span>Audit Trail ({tenderAuditLogs.length})</span>
@@ -202,7 +202,7 @@ export default function AnonymousEvaluation() {
       {/* Anonymity Security Banner */}
       <div className="p-4 rounded-xl bg-gradient-to-r from-teal-50/80 via-white to-white border border-teal-200/90 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-xs">
         <div className="flex items-start gap-3">
-          <div className="p-2 rounded-xl bg-teal-600 text-white shrink-0 mt-0.5 shadow-xs">
+          <div className="p-2 rounded-xl bg-teal-600 text-white shrink-0 mt-0.5 shadow-sm">
             <Shield className="w-5 h-5" />
           </div>
           <div>
@@ -221,7 +221,7 @@ export default function AnonymousEvaluation() {
       </div>
 
       {/* Summary Card */}
-      <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+      <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-card grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
         <div>
           <span className="text-[11px] text-slate-500 uppercase font-semibold block">Tender Code</span>
           <span className="font-mono font-bold text-slate-900 text-sm">{tender.code}</span>
@@ -248,7 +248,7 @@ export default function AnonymousEvaluation() {
       </div>
 
       {/* Sealed Bids Table */}
-      <div className="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-card overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex items-center justify-between">
           <div>
             <h3 className="text-sm font-bold text-slate-900">Submitted Sealed Bids</h3>

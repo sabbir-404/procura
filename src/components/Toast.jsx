@@ -8,7 +8,12 @@ export default function Toast() {
   const prefersReduced = useReducedMotion();
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none">
+    <div
+      role="region"
+      aria-label="Notifications"
+      aria-live="polite"
+      className="fixed bottom-4 right-4 left-4 sm:left-auto sm:bottom-5 sm:right-5 z-50 flex flex-col gap-2 sm:max-w-sm pointer-events-none"
+    >
       <AnimatePresence initial={false}>
         {(toasts || []).map((toast) => {
           const isSuccess = toast.type === 'success';
@@ -43,6 +48,8 @@ export default function Toast() {
                 {toast.message}
               </div>
               <button
+                type="button"
+                aria-label="Dismiss notification"
                 onClick={() => removeToast(toast.id)}
                 className="shrink-0 text-slate-400 hover:text-slate-600 p-0.5 rounded transition-colors cursor-pointer"
               >

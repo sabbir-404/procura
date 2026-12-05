@@ -27,7 +27,7 @@ export default function DashboardLayout() {
       <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         <Topbar onOpenMobileMenu={() => setMobileOpen(true)} />
 
-        <main className="flex-1 overflow-y-auto px-4 py-5 sm:px-6 lg:px-8">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden px-3.5 py-5 sm:px-6 lg:px-8">
           <div className="max-w-7xl mx-auto space-y-6">
             {dataError && (
               <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between gap-3">

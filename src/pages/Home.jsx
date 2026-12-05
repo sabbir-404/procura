@@ -408,7 +408,7 @@ export default function Home() {
               const Icon = feat.icon;
               return (
                 <StaggerItem key={feat.title}>
-                  <div className="h-full bg-white p-6 rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-elevated hover:border-teal-300/80 hover:-translate-y-0.5 transition-all">
+                  <div className="h-full bg-white p-6 rounded-2xl border border-slate-200/90 shadow-card hover:shadow-elevated hover:border-teal-300/80 hover:-translate-y-0.5 transition-all">
                     <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200/70 text-teal-700 flex items-center justify-center mb-4">
                       <Icon className="w-5 h-5" />
                     </div>
@@ -455,7 +455,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <FadeInSection>
-              <div className="h-full bg-white p-7 rounded-2xl border border-slate-200/90 shadow-xs space-y-4">
+              <div className="h-full bg-white p-7 rounded-2xl border border-slate-200/90 shadow-card space-y-4">
                 <div className="flex items-center gap-3">
                   <div className="p-2.5 rounded-xl bg-slate-900 text-white">
                     <Building2 className="w-5 h-5" />
@@ -491,7 +491,7 @@ export default function Home() {
             </FadeInSection>
 
             <FadeInSection delay={0.08}>
-              <div className="h-full bg-white p-7 rounded-2xl border border-teal-200 shadow-xs space-y-4">
+              <div className="h-full bg-white p-7 rounded-2xl border border-teal-200 shadow-card space-y-4">
                 <div className="flex items-center gap-3">
                   <div className="p-2.5 rounded-xl bg-teal-600 text-white">
                     <Users2 className="w-5 h-5" />
@@ -517,7 +517,7 @@ export default function Home() {
                 <div className="pt-2">
                   <Link
                     to="/register"
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-xs transition-all"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold shadow-sm transition-all"
                   >
                     <Store className="w-3.5 h-3.5" />
                     <span>Register as a Vendor</span>

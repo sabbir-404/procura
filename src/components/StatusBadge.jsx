@@ -29,7 +29,9 @@ export default function StatusBadge({ status }) {
     active: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
     'under evaluation': 'bg-purple-50 text-purple-700 border-purple-200/80',
     'clarification required': 'bg-amber-50 text-amber-700 border-amber-200/80',
-    inactive: 'bg-slate-100 text-slate-500 border-slate-200',
+    'pending verification': 'bg-amber-50 text-amber-800 border-amber-200/90',
+    disabled: 'bg-rose-50 text-rose-700 border-rose-200/90',
+    inactive: 'bg-slate-100 text-slate-600 border-slate-200',
     critical: 'bg-rose-50 text-rose-700 border-rose-200/80 font-semibold',
     high: 'bg-orange-50 text-orange-700 border-orange-200/80 font-medium',
     medium: 'bg-blue-50 text-blue-700 border-blue-200/80',
@@ -66,6 +68,8 @@ export default function StatusBadge({ status }) {
     medium: 'bg-blue-500',
     recommended: 'bg-teal-600',
     paid: 'bg-emerald-500',
+    'pending verification': 'bg-amber-500',
+    disabled: 'bg-rose-500',
     unpaid: 'bg-amber-500',
   };
 

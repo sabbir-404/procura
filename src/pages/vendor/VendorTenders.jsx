@@ -49,7 +49,7 @@ export default function VendorTenders() {
         </span>
       </div>
 
-      <div className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
+      <div className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-card flex flex-col md:flex-row items-center justify-between gap-3">
         <div className="relative w-full md:w-80">
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -93,7 +93,7 @@ export default function VendorTenders() {
             return (
               <div
                 key={tender.id}
-                className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs hover:border-teal-300 transition-all flex flex-col justify-between space-y-4"
+                className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-card hover:border-teal-300 transition-all flex flex-col justify-between space-y-4"
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">

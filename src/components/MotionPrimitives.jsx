@@ -108,7 +108,7 @@ export function AnimatedValue({ value }) {
 
 export function StatCardSkeleton() {
   return (
-    <div className="bg-white rounded-xl p-5 border border-slate-200/90 shadow-xs animate-pulse space-y-3">
+    <div className="bg-white rounded-xl p-5 border border-slate-200/90 shadow-card animate-pulse space-y-3">
       <div className="flex items-center justify-between">
         <div className="h-3 w-24 bg-slate-200 rounded" />
         <div className="w-9 h-9 bg-slate-100 rounded-lg" />
@@ -121,7 +121,7 @@ export function StatCardSkeleton() {
 
 export function TableSkeleton({ rows = 5, cols = 6 }) {
   return (
-    <div className="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden animate-pulse">
+    <div className="bg-white rounded-xl border border-slate-200/90 shadow-card overflow-hidden animate-pulse">
       <div className="h-10 bg-slate-50 border-b border-slate-200 px-4 flex items-center gap-4">
         {Array.from({ length: cols }).map((_, i) => (
           <div key={i} className="h-3 flex-1 bg-slate-200 rounded" />

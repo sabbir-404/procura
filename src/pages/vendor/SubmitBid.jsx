@@ -204,7 +204,7 @@ export default function SubmitBid() {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Section 1 */}
-        <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs space-y-4">
+        <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-card space-y-4">
           <div className="border-b border-slate-100 pb-3">
             <h3 className="text-sm font-bold text-slate-900">1. Tender Scope & Authenticated Vendor</h3>
           </div>
@@ -227,7 +227,7 @@ export default function SubmitBid() {
         </div>
 
         {/* Section 2 */}
-        <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs space-y-4">
+        <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-card space-y-4">
           <div className="border-b border-slate-100 pb-3">
             <h3 className="text-sm font-bold text-slate-900">2. Technical Proposal & SLA</h3>
           </div>
@@ -273,7 +273,7 @@ export default function SubmitBid() {
         </div>
 
         {/* Section 3 */}
-        <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs space-y-4">
+        <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-card space-y-4">
           <div className="border-b border-slate-100 pb-3">
             <h3 className="text-sm font-bold text-slate-900">3. Financial Proposal (BDT)</h3>
           </div>
@@ -329,7 +329,7 @@ export default function SubmitBid() {
         </div>
 
         {/* Section 4: Storage Uploads & Integrity Declaration */}
-        <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs space-y-4">
+        <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-card space-y-4">
           <div className="border-b border-slate-100 pb-3">
             <h3 className="text-sm font-bold text-slate-900">4. Sealed Documents & Integrity Declaration</h3>
           </div>

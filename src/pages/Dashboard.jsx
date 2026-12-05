@@ -147,7 +147,7 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       {/* Welcome Section */}
-      <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="text-xl font-bold text-slate-900 tracking-tight">
@@ -165,7 +165,7 @@ export default function Dashboard() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="flex items-center gap-2.5 flex-wrap shrink-0">
           <button
             onClick={() => navigate('/tenders')}
             className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
@@ -239,7 +239,7 @@ export default function Dashboard() {
 
       {/* Spending Trend & Live Insights */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs flex flex-col justify-between">
+        <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/90 shadow-card flex flex-col justify-between">
           <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
             <div>
               <h3 className="text-sm font-bold text-slate-900">Purchase Order Spend Trajectory</h3>
@@ -298,7 +298,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs flex flex-col">
+        <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-card flex flex-col">
           <div className="flex items-center justify-between mb-3.5">
             <div className="flex items-center gap-2">
               <div className="p-1.5 rounded-lg bg-teal-50 text-teal-700 border border-teal-200/70">
@@ -343,7 +343,7 @@ export default function Dashboard() {
 
       {/* Live Recent Activities & Pending Actions */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs">
+        <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/90 shadow-card">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-sm font-bold text-slate-900">Recent Procurement Activity</h3>
@@ -396,7 +396,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs flex flex-col justify-between">
+        <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-card flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
               <div>
@@ -418,7 +418,7 @@ export default function Dashboard() {
                   <div
                     key={task.id}
                     onClick={() => navigate(task.link)}
-                    className="p-3 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-white hover:border-teal-300 hover:shadow-xs transition-all cursor-pointer group"
+                    className="p-3 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-white hover:border-teal-300 hover:shadow-sm transition-all cursor-pointer group"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-200/60">

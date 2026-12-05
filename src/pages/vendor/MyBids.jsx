@@ -4,6 +4,7 @@ import { Send, Eye, Trash2, Paperclip, MessageSquare, Loader2 } from 'lucide-rea
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 import StatusBadge from '../../components/StatusBadge';
+import SummaryCard from '../../components/SummaryCard';
 import Modal from '../../components/Modal';
 import { documentService } from '../../services/documentService';
 import { formatDateTime } from '../../utils/formatters';
@@ -78,33 +79,30 @@ export default function MyBids() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-4.5 rounded-xl border border-slate-200/90 shadow-xs">
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Bids</span>
-          <span className="text-2xl font-bold text-slate-900 mt-1 block">{bids.length}</span>
-        </div>
-        <div className="bg-white p-4.5 rounded-xl border border-slate-200/90 shadow-xs">
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Active / Evaluating</span>
-          <span className="text-2xl font-bold text-amber-600 mt-1 block">
-            {bids.filter((b) => b.status === 'Under Evaluation' || b.status === 'Submitted').length}
-          </span>
-        </div>
-        <div className="bg-white p-4.5 rounded-xl border border-slate-200/90 shadow-xs">
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Awarded</span>
-          <span className="text-2xl font-bold text-teal-600 mt-1 block">
-            {bids.filter((b) => b.status === 'Awarded').length}
-          </span>
-        </div>
-        <div className="bg-white p-4.5 rounded-xl border border-slate-200/90 shadow-xs">
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Open Clarifications</span>
-          <span className="text-2xl font-bold text-indigo-600 mt-1 block">
-            {clarifications.filter((c) => !c.response).length}
-          </span>
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <SummaryCard label="Total Bids" value={bids.length} subtitle="Registered submissions" tone="slate" />
+        <SummaryCard
+          label="Active / Evaluating"
+          value={bids.filter((b) => b.status === 'Under Evaluation' || b.status === 'Submitted').length}
+          subtitle="Under committee review"
+          tone="amber"
+        />
+        <SummaryCard
+          label="Awarded"
+          value={bids.filter((b) => b.status === 'Awarded').length}
+          subtitle="Contracts won"
+          tone="teal"
+        />
+        <SummaryCard
+          label="Open Clarifications"
+          value={clarifications.filter((c) => !c.response).length}
+          subtitle="Awaiting vendor reply"
+          tone="indigo"
+        />
       </div>
 
       {/* Bids Table */}
-      <div className="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
+      <div className="procura-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>

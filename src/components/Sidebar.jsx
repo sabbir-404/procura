@@ -163,14 +163,21 @@ export default function Sidebar({ isCollapsed, setIsCollapsed, mobileOpen, setMo
               to={item.to}
               onClick={() => setMobileOpen?.(false)}
               title={collapsed ? item.name : undefined}
+              aria-current={isActive ? 'page' : undefined}
               className={`relative flex items-center ${
-                collapsed ? 'justify-center px-2 py-3' : 'justify-between px-3.5 py-2.5'
-              } rounded-xl text-xs font-medium transition-all ${
+                collapsed ? 'justify-center px-2 py-2.5' : 'justify-between px-3 py-2.5'
+              } rounded-xl text-xs font-medium transition-colors outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/60 focus-visible:ring-inset ${
                 isActive
-                  ? 'bg-teal-50/80 text-teal-800 font-semibold border border-teal-200/60 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                  ? 'bg-teal-50/90 text-teal-800 font-semibold border border-teal-200/80 shadow-subtle'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 border border-transparent'
               }`}
             >
+              {isActive && !collapsed && (
+                <span
+                  aria-hidden="true"
+                  className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-teal-600"
+                />
+              )}
               <div className="flex items-center gap-3">
                 <Icon
                   className={`w-4 h-4 shrink-0 transition-colors ${
@@ -255,7 +262,7 @@ export default function Sidebar({ isCollapsed, setIsCollapsed, mobileOpen, setMo
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: prefersReduced ? 0 : 0.2 }}
-              className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs"
+              className="fixed inset-0 bg-slate-900/45 backdrop-blur-sm"
               onClick={() => setMobileOpen(false)}
             />
             <motion.aside

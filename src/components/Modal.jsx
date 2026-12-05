@@ -30,11 +30,11 @@ export default function Modal({ isOpen, onClose, title, subtitle, children, maxW
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: prefersReduced ? 0 : 0.18 }}
-            className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs"
+            className="fixed inset-0 bg-slate-900/45 backdrop-blur-sm"
             onClick={onClose}
           />
 
-          <div className="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+          <div className="flex min-h-full items-center justify-center p-3 sm:p-6 text-center">
             <motion.div
               role="dialog"
               aria-modal="true"
@@ -47,22 +47,23 @@ export default function Modal({ isOpen, onClose, title, subtitle, children, maxW
               onClick={(e) => e.stopPropagation()}
             >
               {/* Header */}
-              <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4.5 bg-slate-50/60">
-                <div>
-                  <h3 id={titleId} className="text-base font-semibold text-slate-900">{title}</h3>
-                  {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+              <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 sm:px-6 py-4 bg-slate-50/70">
+                <div className="min-w-0">
+                  <h3 id={titleId} className="text-base font-semibold text-slate-900 leading-snug">{title}</h3>
+                  {subtitle && <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">{subtitle}</p>}
                 </div>
                 <button
+                  type="button"
                   onClick={onClose}
                   aria-label="Close modal"
-                  className="rounded-lg p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="rounded-lg p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer shrink-0"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
               {/* Body */}
-              <div className="px-6 py-5 max-h-[78vh] overflow-y-auto">
+              <div className="px-5 sm:px-6 py-5 max-h-[78vh] overflow-y-auto">
                 {children}
               </div>
             </motion.div>

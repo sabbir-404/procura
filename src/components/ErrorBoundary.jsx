@@ -29,7 +29,7 @@ export default class ErrorBoundary extends React.Component {
       return (
         <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 font-sans">
           <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200/90 shadow-elevated p-8 text-center space-y-5">
-            <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto shadow-xs">
+            <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto shadow-subtle">
               <AlertTriangle className="w-7 h-7" />
             </div>
 
@@ -58,7 +58,7 @@ export default class ErrorBoundary extends React.Component {
               <button
                 type="button"
                 onClick={this.handleReset}
-                className="flex-1 py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer"
+                className="flex-1 py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer"
               >
                 <Home className="w-3.5 h-3.5" />
                 <span>Go to Dashboard</span>

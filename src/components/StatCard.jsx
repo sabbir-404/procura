@@ -47,7 +47,7 @@ export default function StatCard({
     <motion.div
       whileHover={prefersReduced ? undefined : { y: -2 }}
       transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-      className="bg-white rounded-xl p-5 border border-slate-200/90 shadow-xs hover:shadow-md hover:border-slate-300/80 transition-shadow"
+      className="bg-white rounded-xl p-5 border border-slate-200/90 shadow-card hover:shadow-md hover:border-slate-300/80 transition-shadow h-full flex flex-col justify-between"
     >
       <div className="flex items-center justify-between">
         <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">{title}</span>

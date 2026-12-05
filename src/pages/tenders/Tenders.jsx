@@ -17,6 +17,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 import StatusBadge from '../../components/StatusBadge';
+import SummaryCard from '../../components/SummaryCard';
 import Modal from '../../components/Modal';
 import { TableSkeleton } from '../../components/MotionPrimitives';
 import { exportToCsv } from '../../utils/formatters';
@@ -183,20 +184,14 @@ export default function Tenders() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <button
-            onClick={handleExportCsv}
-            className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg flex items-center gap-1.5 cursor-pointer"
-          >
+        <div className="flex items-center gap-2.5 self-start sm:self-auto flex-wrap">
+          <button type="button" onClick={handleExportCsv} className="procura-btn-secondary">
             <Download className="w-3.5 h-3.5 text-slate-500" />
             <span>Export CSV</span>
           </button>
 
           {canManage && (
-            <button
-              onClick={() => setShowCreateModal(true)}
-              className="px-4 py-2 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg shadow-sm shadow-teal-600/20 flex items-center gap-2 cursor-pointer"
-            >
+            <button type="button" onClick={() => setShowCreateModal(true)} className="procura-btn-primary">
               <PlusCircle className="w-4 h-4" />
               <span>Create Tender</span>
             </button>
@@ -205,62 +200,48 @@ export default function Tenders() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-4.5 rounded-xl border border-slate-200/90 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-semibold uppercase tracking-wider">Total Tenders</span>
-            <div className="p-1.5 rounded-lg bg-slate-100 text-slate-600">
-              <Layers className="w-4 h-4" />
-            </div>
-          </div>
-          <span className="text-2xl font-bold text-slate-900 mt-2 block">{totalCount}</span>
-          <span className="text-[11px] text-slate-500 mt-0.5 block">Full lifecycle registry</span>
-        </div>
-
-        <div className="bg-white p-4.5 rounded-xl border border-slate-200/90 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-semibold uppercase tracking-wider">Published / Active</span>
-            <div className="p-1.5 rounded-lg bg-teal-50 text-teal-600">
-              <Gavel className="w-4 h-4" />
-            </div>
-          </div>
-          <span className="text-2xl font-bold text-teal-600 mt-2 block">{publishedCount}</span>
-          <span className="text-[11px] text-teal-700/80 mt-0.5 block">Open for vendor bidding</span>
-        </div>
-
-        <div className="bg-white p-4.5 rounded-xl border border-slate-200/90 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-semibold uppercase tracking-wider">Under Evaluation</span>
-            <div className="p-1.5 rounded-lg bg-amber-50 text-amber-600">
-              <Shield className="w-4 h-4" />
-            </div>
-          </div>
-          <span className="text-2xl font-bold text-amber-600 mt-2 block">{underEvalCount}</span>
-          <span className="text-[11px] text-amber-700/80 mt-0.5 block">Anonymous bids sealed</span>
-        </div>
-
-        <div className="bg-white p-4.5 rounded-xl border border-slate-200/90 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-semibold uppercase tracking-wider">Awarded</span>
-            <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
-              <CheckCircle2 className="w-4 h-4" />
-            </div>
-          </div>
-          <span className="text-2xl font-bold text-emerald-600 mt-2 block">{awardedCount}</span>
-          <span className="text-[11px] text-emerald-700/80 mt-0.5 block">Contract PO generated</span>
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <SummaryCard
+          label="Total Tenders"
+          value={totalCount}
+          subtitle="Full lifecycle registry"
+          icon={Layers}
+          tone="slate"
+        />
+        <SummaryCard
+          label="Published / Active"
+          value={publishedCount}
+          subtitle="Open for vendor bidding"
+          icon={Gavel}
+          tone="teal"
+        />
+        <SummaryCard
+          label="Under Evaluation"
+          value={underEvalCount}
+          subtitle="Anonymous bids sealed"
+          icon={Shield}
+          tone="amber"
+        />
+        <SummaryCard
+          label="Awarded"
+          value={awardedCount}
+          subtitle="Contract PO generated"
+          icon={CheckCircle2}
+          tone="emerald"
+        />
       </div>
 
       {/* Tabs & Filters */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 border-b border-slate-200 pb-3">
-        <div className="flex items-center gap-1.5 overflow-x-auto">
+      <div className="procura-card p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:pb-0">
           {tabs.map((tab) => (
             <button
+              type="button"
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+              className={`h-8 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === tab
-                  ? 'bg-teal-600 text-white shadow-xs'
+                  ? 'bg-teal-600 text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
@@ -269,26 +250,28 @@ export default function Tenders() {
           ))}
         </div>
 
-        <div className="flex items-center gap-2.5 w-full md:w-auto">
-          <div className="relative w-full md:w-64">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
+          <div className="relative flex-1 sm:w-56">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
+              aria-label="Search tenders"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search tender code, title..."
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+              className="procura-input pl-8"
             />
           </div>
 
           <select
+            aria-label="Filter tenders by category"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700"
+            className="procura-select sm:w-44"
           >
             {categories.map((c) => (
               <option key={c} value={c}>
-                {c}
+                {c === 'All' ? 'Category: All' : c}
               </option>
             ))}
           </select>
@@ -299,19 +282,19 @@ export default function Tenders() {
       {dataLoading && tenders.length === 0 ? (
         <TableSkeleton rows={5} cols={7} />
       ) : (
-        <div className="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
+        <div className="procura-card overflow-hidden">
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse min-w-[780px]">
               <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
-                  <th className="py-3 px-4">Tender Code</th>
-                  <th className="py-3 px-4">Tender Title & Scope</th>
-                  <th className="py-3 px-4">Category</th>
-                  <th className="py-3 px-4">Published</th>
-                  <th className="py-3 px-4">Deadline</th>
-                  <th className="py-3 px-4 text-center">Bids Received</th>
-                  <th className="py-3 px-4 text-center">Status</th>
-                  <th className="py-3 px-4 text-center">Actions</th>
+                <tr className="bg-slate-50/90 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[10px]">
+                  <th className="py-3 px-3 whitespace-nowrap">Tender Code</th>
+                  <th className="py-3 px-2.5">Tender Title & Scope</th>
+                  <th className="py-3 px-2.5">Category</th>
+                  <th className="py-3 px-2.5 hidden 2xl:table-cell whitespace-nowrap">Published</th>
+                  <th className="py-3 px-2.5 whitespace-nowrap">Deadline</th>
+                  <th className="py-3 px-2 text-center whitespace-nowrap">Bids</th>
+                  <th className="py-3 px-2 text-center whitespace-nowrap">Status</th>
+                  <th className="py-3 px-3 text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -349,40 +332,51 @@ export default function Tenders() {
                       onClick={() => setSelectedTender(tender)}
                       className="hover:bg-teal-50/30 transition-colors cursor-pointer group"
                     >
-                      <td className="py-3.5 px-4 font-mono font-bold text-teal-700 whitespace-nowrap">
+                      <td className="py-3.5 px-3 font-mono font-bold text-teal-700 whitespace-nowrap">
                         {tender.code}
                       </td>
 
-                      <td className="py-3.5 px-4 max-w-xs">
-                        <span className="font-semibold text-slate-900 group-hover:text-teal-700 transition-colors block line-clamp-1">
+                      <td className="py-3.5 px-2.5 max-w-[180px]">
+                        <span
+                          className="font-semibold text-slate-900 group-hover:text-teal-700 transition-colors block truncate"
+                          title={tender.title}
+                        >
                           {tender.title}
                         </span>
-                        <span className="text-[11px] text-slate-500 block truncate">
+                        <span className="text-[11px] text-slate-500 block truncate mt-0.5">
                           Budget: {tender.budgetFormatted} • {tender.quantity} {tender.unit}
                         </span>
                       </td>
 
-                      <td className="py-3.5 px-4 text-slate-700">{tender.category}</td>
-                      <td className="py-3.5 px-4 text-slate-500 whitespace-nowrap">{tender.publicationDate}</td>
-                      <td className="py-3.5 px-4 font-medium text-slate-700 whitespace-nowrap">
+                      <td className="py-3.5 px-2.5 max-w-[115px]">
+                        <span className="text-slate-700 block truncate" title={tender.category}>
+                          {tender.category}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-2.5 text-slate-500 whitespace-nowrap hidden 2xl:table-cell">
+                        {tender.publicationDate}
+                      </td>
+                      <td className="py-3.5 px-2.5 font-medium text-slate-700 whitespace-nowrap">
                         {tender.submissionDeadline}
                       </td>
 
-                      <td className="py-3.5 px-4 text-center">
-                        <span className="font-mono font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
-                          {tender.receivedBidsCount} bid(s)
+                      <td className="py-3.5 px-2 text-center whitespace-nowrap">
+                        <span className="inline-flex items-center font-mono font-semibold text-slate-800 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap">
+                          {tender.receivedBidsCount} {tender.receivedBidsCount === 1 ? 'bid' : 'bids'}
                         </span>
                       </td>
 
-                      <td className="py-3.5 px-4 text-center">
+                      <td className="py-3.5 px-2 text-center whitespace-nowrap">
                         <StatusBadge status={tender.status} />
                       </td>
 
-                      <td className="py-3.5 px-4 text-center" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-center gap-1.5">
+                      <td className="py-3.5 px-3 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <div className="inline-flex items-center justify-end gap-1">
                           <button
+                            type="button"
                             onClick={() => setSelectedTender(tender)}
-                            className="p-1.5 rounded-md bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900 border border-slate-200 cursor-pointer"
+                            aria-label={`View dossier for ${tender.code}`}
+                            className="procura-icon-btn h-7 w-7 hover:text-teal-700 hover:bg-teal-50"
                             title="View Tender Dossier"
                           >
                             <Eye className="w-3.5 h-3.5" />
@@ -390,17 +384,19 @@ export default function Tenders() {
 
                           {tender.status === 'Draft' && canManage ? (
                             <button
+                              type="button"
                               disabled={submitting}
                               onClick={() => handleStatusChange(tender, 'Published')}
-                              className="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200 transition-all flex items-center gap-1 cursor-pointer"
+                              className="h-7 px-2 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200 transition-colors inline-flex items-center gap-1 cursor-pointer"
                             >
                               <Send className="w-3 h-3" />
                               <span>Publish</span>
                             </button>
                           ) : (
                             <button
+                              type="button"
                               onClick={() => navigate(`/tenders/${tender.id}/evaluation`)}
-                              className="px-2.5 py-1 rounded-md text-xs font-semibold bg-teal-50 text-teal-700 hover:bg-teal-600 hover:text-white border border-teal-200 transition-all flex items-center gap-1 cursor-pointer"
+                              className="h-7 px-2 rounded-lg text-xs font-semibold bg-teal-50 text-teal-700 hover:bg-teal-600 hover:text-white border border-teal-200 transition-colors inline-flex items-center gap-1 cursor-pointer"
                             >
                               <Shield className="w-3 h-3" />
                               <span>Evaluate</span>
@@ -409,9 +405,11 @@ export default function Tenders() {
 
                           {isAdmin && (
                             <button
+                              type="button"
                               disabled={submitting}
                               onClick={(e) => handleDeleteTender(tender, e)}
-                              className="p-1.5 rounded-md hover:bg-rose-50 text-slate-400 hover:text-rose-600 cursor-pointer disabled:opacity-40"
+                              aria-label={`Delete ${tender.code}`}
+                              className="procura-icon-btn h-7 w-7 hover:text-rose-600 hover:bg-rose-50"
                               title="Delete Tender (Admin)"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -424,6 +422,81 @@ export default function Tenders() {
                 )}
               </tbody>
             </table>
+          </div>
+
+          {/* Mobile Card View */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {filteredTenders.length === 0 ? (
+              <div className="py-10 px-4 text-center space-y-2">
+                <p className="text-sm font-semibold text-slate-800">
+                  {tenders.length === 0 ? 'No tenders created yet.' : 'No tenders match your filters'}
+                </p>
+                <p className="text-xs text-slate-500">
+                  {tenders.length === 0
+                    ? 'Publish your first tender to collect sealed anonymous bids.'
+                    : 'Adjust your search query or status filter.'}
+                </p>
+              </div>
+            ) : (
+              filteredTenders.map((tender) => (
+                <div
+                  key={tender.id}
+                  onClick={() => setSelectedTender(tender)}
+                  className="p-4 space-y-2.5 active:bg-slate-50 cursor-pointer"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="font-mono text-[11px] font-bold text-teal-700 block">
+                        {tender.code}
+                      </span>
+                      <h4 className="font-semibold text-slate-900 text-sm truncate mt-0.5">
+                        {tender.title}
+                      </h4>
+                    </div>
+                    <StatusBadge status={tender.status} />
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-slate-600">
+                    <span className="truncate">{tender.category}</span>
+                    <span className="font-mono font-bold text-slate-900 shrink-0 ml-2">
+                      {tender.budgetFormatted}
+                    </span>
+                  </div>
+                  <div
+                    className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <span className="text-[11px] text-slate-500">
+                      Due {tender.submissionDeadline} ·{' '}
+                      <strong className="text-slate-700">
+                        {tender.receivedBidsCount} {tender.receivedBidsCount === 1 ? 'bid' : 'bids'}
+                      </strong>
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {tender.status === 'Draft' && canManage ? (
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => handleStatusChange(tender, 'Published')}
+                          className="h-8 px-2.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Send className="w-3 h-3" />
+                          <span>Publish</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/tenders/${tender.id}/evaluation`)}
+                          className="h-8 px-2.5 rounded-lg text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200 inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Shield className="w-3 h-3" />
+                          <span>Evaluate</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       )}
@@ -472,7 +545,7 @@ export default function Tenders() {
                     navigate(`/tenders/${selectedTender.id}/evaluation`);
                     setSelectedTender(null);
                   }}
-                  className="px-3 py-1.5 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg shadow-xs flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer"
                 >
                   <Shield className="w-3.5 h-3.5" />
                   <span>Open Evaluation</span>

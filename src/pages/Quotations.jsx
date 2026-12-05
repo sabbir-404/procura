@@ -150,7 +150,7 @@ export default function Quotations() {
 
   if (!activeTender) {
     return (
-      <div className="bg-white rounded-2xl p-12 border border-slate-200/90 shadow-xs text-center flex flex-col items-center gap-3">
+      <div className="bg-white rounded-2xl p-12 border border-slate-200/90 shadow-card text-center flex flex-col items-center gap-3">
         <div className="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 border border-teal-100 flex items-center justify-center">
           <Sparkles className="w-6 h-6" />
         </div>
@@ -185,7 +185,7 @@ export default function Quotations() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200/90 shadow-xs">
+        <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200/90 shadow-card">
           <span className="text-xs font-semibold text-slate-600">Active Tender:</span>
           <select
             value={activeTender.id}
@@ -202,7 +202,7 @@ export default function Quotations() {
       </div>
 
       {/* Tender Overview */}
-      <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs">
+      <div className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-card">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 divide-y md:divide-y-0 md:divide-x divide-slate-100 text-xs">
           <div className="pr-2 space-y-1">
             <span className="text-[11px] text-slate-600 uppercase font-semibold">Tender Reference</span>
@@ -309,7 +309,7 @@ export default function Quotations() {
       )}
 
       {/* Comparison Table */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-card overflow-hidden">
         <div className="p-5 border-b border-slate-100 flex items-center justify-between flex-wrap gap-2">
           <div>
             <h3 className="text-sm font-bold text-slate-900">Side-by-Side Quotation Matrix</h3>

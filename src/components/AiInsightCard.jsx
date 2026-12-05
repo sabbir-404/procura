@@ -41,7 +41,7 @@ export default function AiInsightCard({
     <div className={`rounded-xl p-4 border ${style.border} ${style.bg} shadow-sm transition-all hover:shadow-md`}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span className="p-1.5 rounded-lg bg-white shadow-xs border border-slate-200/60 text-teal-600">
+          <span className="p-1.5 rounded-lg bg-white shadow-subtle border border-slate-200/60 text-teal-600">
             <Sparkles className="w-4 h-4 text-teal-600" />
           </span>
           <span className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md ${style.badgeBg}`}>
@@ -64,15 +64,16 @@ export default function AiInsightCard({
       </p>
 
       {actionText && (
-        <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
+        <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
           <button
+            type="button"
             onClick={onAction}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 hover:text-teal-800 transition-colors group cursor-pointer"
           >
             <span>{actionText}</span>
-            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform shrink-0" />
           </button>
-          <span className="text-[10px] text-slate-600 italic">Simulated recommendation</span>
+          <span className="text-[10px] text-slate-500 whitespace-nowrap">Live database insight</span>
         </div>
       )}
     </div>

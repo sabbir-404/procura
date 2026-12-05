@@ -262,7 +262,7 @@ export default function CreateRequisition() {
         className="space-y-6"
       >
         {/* Section 1 */}
-        <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs space-y-4">
+        <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-card space-y-4">
           <div className="border-b border-slate-100 pb-3">
             <h3 className="text-sm font-bold text-slate-900">1. Request Information</h3>
             <p className="text-xs text-slate-500 mt-0.5">Core procurement intent and business justification</p>
@@ -361,7 +361,7 @@ export default function CreateRequisition() {
         </div>
 
         {/* Section 2: Line Items */}
-        <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs space-y-4">
+        <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-card space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
               <h3 className="text-sm font-bold text-slate-900">2. Item Details & Specifications</h3>
@@ -478,7 +478,7 @@ export default function CreateRequisition() {
 
         {/* Section 3 & 4 */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs space-y-4">
+          <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/90 shadow-card space-y-4">
             <div className="border-b border-slate-100 pb-3">
               <h3 className="text-sm font-bold text-slate-900">3. Additional Information & Storage Uploads</h3>
               <p className="text-xs text-slate-500 mt-0.5">Supplier preference, logistics, and real Supabase Storage files</p>
@@ -564,7 +564,7 @@ export default function CreateRequisition() {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-xs flex flex-col justify-between">
+          <div className="bg-white rounded-2xl p-6 border border-slate-200/90 shadow-card flex flex-col justify-between">
             <div>
               <div className="border-b border-slate-100 pb-3 mb-4">
                 <h3 className="text-sm font-bold text-slate-900">4. Cost Summary</h3>

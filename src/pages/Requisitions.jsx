@@ -20,6 +20,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import StatusBadge from '../components/StatusBadge';
+import SummaryCard from '../components/SummaryCard';
 import Modal from '../components/Modal';
 import { TableSkeleton } from '../components/MotionPrimitives';
 import { documentService } from '../services/documentService';
@@ -162,19 +163,17 @@ export default function Requisitions() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <button
-            onClick={handleExportCsv}
-            className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
-          >
+        <div className="flex items-center gap-2.5 self-start sm:self-auto flex-wrap">
+          <button type="button" onClick={handleExportCsv} className="procura-btn-secondary">
             <Download className="w-3.5 h-3.5 text-slate-500" />
             <span>Export CSV</span>
           </button>
 
           {canManage && (
             <button
+              type="button"
               onClick={() => navigate('/requisitions/create')}
-              className="px-4 py-2 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg shadow-sm shadow-teal-600/20 transition-all flex items-center gap-2 cursor-pointer"
+              className="procura-btn-primary"
             >
               <PlusCircle className="w-4 h-4" />
               <span>Create Requisition</span>
@@ -184,81 +183,68 @@ export default function Requisitions() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-4.5 rounded-xl border border-slate-200/90 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-semibold uppercase tracking-wider">Total Requests</span>
-            <div className="p-1.5 rounded-lg bg-slate-100 text-slate-600">
-              <Layers className="w-4 h-4" />
-            </div>
-          </div>
-          <span className="text-2xl font-bold text-slate-900 mt-2 block">{totalCount}</span>
-          <span className="text-[11px] text-slate-500 mt-0.5 block">Persisted registry</span>
-        </div>
-
-        <div className="bg-white p-4.5 rounded-xl border border-slate-200/90 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-semibold uppercase tracking-wider">In Review / Pending</span>
-            <div className="p-1.5 rounded-lg bg-amber-50 text-amber-600">
-              <Clock className="w-4 h-4" />
-            </div>
-          </div>
-          <span className="text-2xl font-bold text-amber-600 mt-2 block">{pendingCount}</span>
-          <span className="text-[11px] text-amber-600/80 mt-0.5 block">Awaiting authorization</span>
-        </div>
-
-        <div className="bg-white p-4.5 rounded-xl border border-slate-200/90 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-semibold uppercase tracking-wider">Approved / Done</span>
-            <div className="p-1.5 rounded-lg bg-teal-50 text-teal-600">
-              <CheckCircle2 className="w-4 h-4" />
-            </div>
-          </div>
-          <span className="text-2xl font-bold text-teal-600 mt-2 block">{approvedCount}</span>
-          <span className="text-[11px] text-teal-700/80 mt-0.5 block">Cleared for PO issuance</span>
-        </div>
-
-        <div className="bg-white p-4.5 rounded-xl border border-slate-200/90 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-semibold uppercase tracking-wider">Rejected / Cancelled</span>
-            <div className="p-1.5 rounded-lg bg-rose-50 text-rose-600">
-              <XCircle className="w-4 h-4" />
-            </div>
-          </div>
-          <span className="text-2xl font-bold text-rose-600 mt-2 block">{rejectedCount}</span>
-          <span className="text-[11px] text-slate-500 mt-0.5 block">Closed without order</span>
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <SummaryCard
+          label="Total Requests"
+          value={totalCount}
+          subtitle="Persisted registry"
+          icon={Layers}
+          tone="slate"
+        />
+        <SummaryCard
+          label="In Review / Pending"
+          value={pendingCount}
+          subtitle="Awaiting authorization"
+          icon={Clock}
+          tone="amber"
+        />
+        <SummaryCard
+          label="Approved / Done"
+          value={approvedCount}
+          subtitle="Cleared for PO issuance"
+          icon={CheckCircle2}
+          tone="teal"
+        />
+        <SummaryCard
+          label="Rejected / Cancelled"
+          value={rejectedCount}
+          subtitle="Closed without order"
+          icon={XCircle}
+          tone="rose"
+        />
       </div>
 
       {/* Filters */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
-        <div className="relative w-full md:w-80">
+      <div className="procura-card p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="relative w-full lg:max-w-sm">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
+            aria-label="Search requisitions"
             value={searchTerm}
             onChange={(e) => {
               setSearchTerm(e.target.value);
               setCurrentPage(1);
             }}
             placeholder="Search by code, title, requester..."
-            className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+            className="procura-input pl-9"
           />
         </div>
 
-        <div className="flex items-center gap-2.5 w-full md:w-auto flex-wrap">
-          <div className="flex items-center gap-1.5 text-xs text-slate-500">
+        <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+          <div className="hidden sm:flex items-center gap-1.5 text-xs font-medium text-slate-500">
             <Filter className="w-3.5 h-3.5" />
             <span>Filters:</span>
           </div>
 
           <select
+            aria-label="Filter requisitions by status"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value);
               setCurrentPage(1);
             }}
-            className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+            className="procura-select flex-1 sm:flex-none min-w-[140px]"
           >
             {statuses.map((st) => (
               <option key={st} value={st}>
@@ -268,12 +254,13 @@ export default function Requisitions() {
           </select>
 
           <select
+            aria-label="Filter requisitions by department"
             value={deptFilter}
             onChange={(e) => {
               setDeptFilter(e.target.value);
               setCurrentPage(1);
             }}
-            className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+            className="procura-select flex-1 sm:flex-none min-w-[155px]"
           >
             {departments.map((dp) => (
               <option key={dp} value={dp}>
@@ -284,13 +271,14 @@ export default function Requisitions() {
 
           {(searchTerm || statusFilter !== 'All' || deptFilter !== 'All') && (
             <button
+              type="button"
               onClick={() => {
                 setSearchTerm('');
                 setStatusFilter('All');
                 setDeptFilter('All');
                 setCurrentPage(1);
               }}
-              className="text-xs text-teal-700 hover:underline px-2 py-1 font-medium cursor-pointer"
+              className="h-9 px-2.5 rounded-lg text-xs text-teal-700 hover:bg-teal-50 font-semibold cursor-pointer"
             >
               Reset
             </button>
@@ -302,20 +290,20 @@ export default function Requisitions() {
       {dataLoading && requisitions.length === 0 ? (
         <TableSkeleton rows={5} cols={8} />
       ) : (
-        <div className="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
-          <div className="overflow-x-auto">
+        <div className="procura-card overflow-hidden">
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
-                  <th className="py-3 px-4">Requisition Code</th>
-                  <th className="py-3 px-4">Item / Description</th>
-                  <th className="py-3 px-4">Requested By</th>
-                  <th className="py-3 px-4">Department</th>
-                  <th className="py-3 px-4">Date</th>
-                  <th className="py-3 px-4 text-right">Estimated Amount</th>
-                  <th className="py-3 px-4 text-center">Priority</th>
-                  <th className="py-3 px-4 text-center">Status</th>
-                  <th className="py-3 px-4 text-center">Actions</th>
+                <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[10px]">
+                  <th className="py-3 px-3.5">Code</th>
+                  <th className="py-3 px-3.5">Item / Description</th>
+                  <th className="py-3 px-3.5 hidden xl:table-cell">Requested By</th>
+                  <th className="py-3 px-3.5">Department</th>
+                  <th className="py-3 px-3.5 hidden 2xl:table-cell">Date</th>
+                  <th className="py-3 px-3.5 text-right">Est. Amount</th>
+                  <th className="py-3 px-3.5 text-center">Priority</th>
+                  <th className="py-3 px-3.5 text-center">Status</th>
+                  <th className="py-3 px-3.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -338,8 +326,9 @@ export default function Requisitions() {
                         </p>
                         {requisitions.length === 0 && canManage && (
                           <button
+                            type="button"
                             onClick={() => navigate('/requisitions/create')}
-                            className="mt-2 px-3.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                            className="procura-btn-primary mt-2"
                           >
                             <PlusCircle className="w-3.5 h-3.5" />
                             <span>Create Requisition</span>
@@ -359,65 +348,86 @@ export default function Requisitions() {
                         onClick={() => setSelectedReq(req)}
                         className="hover:bg-teal-50/30 transition-colors cursor-pointer group"
                       >
-                        <td className="py-3.5 px-4 font-mono font-semibold text-teal-700 whitespace-nowrap">
+                        <td className="py-3 px-3.5 font-mono font-semibold text-teal-700 whitespace-nowrap">
                           {req.code}
                         </td>
-                        <td className="py-3.5 px-4 max-w-xs">
-                          <div className="font-semibold text-slate-900 group-hover:text-teal-700 transition-colors line-clamp-1">
+                        <td className="py-3 px-3.5 max-w-[220px]">
+                          <div
+                            className="font-semibold text-slate-900 group-hover:text-teal-700 transition-colors truncate"
+                            title={req.title}
+                          >
                             {req.title}
                           </div>
-                          <div className="text-[11px] text-slate-600 line-clamp-1">
-                            {req.items?.length || 0} line item(s) • {req.items?.[0]?.name || '—'}
+                          <div className="text-[11px] text-slate-500 truncate">
+                            {req.items?.length || 0} item(s) · {req.items?.[0]?.name || '—'}
                           </div>
                         </td>
-                        <td className="py-3.5 px-4 font-medium text-slate-700">{req.requestedBy}</td>
-                        <td className="py-3.5 px-4 text-slate-600">{req.department}</td>
-                        <td className="py-3.5 px-4 text-slate-500 whitespace-nowrap">{req.requestDate}</td>
-                        <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                        <td className="py-3 px-3.5 font-medium text-slate-700 hidden xl:table-cell max-w-[140px]">
+                          <span className="block truncate" title={req.requestedBy}>
+                            {req.requestedBy}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3.5 text-slate-600 max-w-[130px]">
+                          <span className="block truncate" title={req.department}>
+                            {req.department}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3.5 text-slate-500 whitespace-nowrap hidden 2xl:table-cell">
+                          {req.requestDate}
+                        </td>
+                        <td className="py-3 px-3.5 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
                           BDT {req.estimatedAmount.toLocaleString()}
                         </td>
-                        <td className="py-3.5 px-4 text-center">
+                        <td className="py-3 px-3.5 text-center whitespace-nowrap">
                           <StatusBadge status={req.priority} />
                         </td>
-                        <td className="py-3.5 px-4 text-center">
+                        <td className="py-3 px-3.5 text-center whitespace-nowrap">
                           <StatusBadge status={req.status} />
                         </td>
-                        <td className="py-3.5 px-4 text-center" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex items-center justify-center gap-1">
+                        <td className="py-3 px-3.5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                          <div className="inline-flex items-center justify-end gap-1">
                             <button
+                              type="button"
                               onClick={() => setSelectedReq(req)}
-                              className="p-1.5 rounded hover:bg-slate-100 text-slate-500 hover:text-slate-800 cursor-pointer"
+                              className="procura-icon-btn h-7 w-7"
                               title="View Details"
+                              aria-label={`View requisition ${req.code}`}
                             >
-                              <Eye className="w-4 h-4" />
+                              <Eye className="w-3.5 h-3.5" />
                             </button>
                             {canEdit && (
                               <button
+                                type="button"
                                 onClick={() => navigate(`/requisitions/${req.id}/edit`)}
-                                className="p-1.5 rounded hover:bg-teal-50 text-teal-600 hover:text-teal-800 cursor-pointer"
+                                className="procura-icon-btn h-7 w-7 text-teal-600 hover:text-teal-800 hover:bg-teal-50 hover:border-teal-200"
                                 title="Edit Requisition"
+                                aria-label={`Edit requisition ${req.code}`}
                               >
-                                <Edit3 className="w-4 h-4" />
+                                <Edit3 className="w-3.5 h-3.5" />
                               </button>
                             )}
                             {canEdit && (
                               <button
+                                type="button"
                                 disabled={busyId === req.id}
                                 onClick={(e) => handleCancel(req, e)}
-                                className="p-1.5 rounded hover:bg-amber-50 text-amber-600 hover:text-amber-700 cursor-pointer disabled:opacity-40"
+                                className="procura-icon-btn h-7 w-7 text-amber-600 hover:text-amber-700 hover:bg-amber-50 hover:border-amber-200 disabled:opacity-40"
                                 title="Cancel Requisition"
+                                aria-label={`Cancel requisition ${req.code}`}
                               >
-                                <Ban className="w-4 h-4" />
+                                <Ban className="w-3.5 h-3.5" />
                               </button>
                             )}
                             {isAdmin && (
                               <button
+                                type="button"
                                 disabled={busyId === req.id}
                                 onClick={(e) => handleDelete(req, e)}
-                                className="p-1.5 rounded hover:bg-rose-50 text-slate-400 hover:text-rose-600 cursor-pointer disabled:opacity-40"
+                                className="procura-icon-btn h-7 w-7 text-slate-400 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 disabled:opacity-40"
                                 title="Delete Requisition (Admin)"
+                                aria-label={`Delete requisition ${req.code}`}
                               >
-                                <Trash2 className="w-4 h-4" />
+                                <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             )}
                           </div>
@@ -430,8 +440,83 @@ export default function Requisitions() {
             </table>
           </div>
 
+          {/* Mobile Card View */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {paginatedData.length === 0 ? (
+              <div className="py-10 px-4 text-center space-y-2">
+                <p className="text-sm font-semibold text-slate-800">
+                  {requisitions.length === 0
+                    ? 'No requisitions found.'
+                    : 'No requisitions match your filters'}
+                </p>
+                <p className="text-xs text-slate-500">
+                  {requisitions.length === 0
+                    ? 'Submit your first purchase requisition to get started.'
+                    : 'Adjust your search or filters.'}
+                </p>
+              </div>
+            ) : (
+              paginatedData.map((req) => {
+                const canEdit =
+                  canManage &&
+                  ['Draft', 'Pending', 'Changes Requested'].includes(req.status);
+                return (
+                  <div
+                    key={req.id}
+                    onClick={() => setSelectedReq(req)}
+                    className="p-4 space-y-2.5 active:bg-slate-50 cursor-pointer"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="font-mono text-[11px] font-bold text-teal-700 block">
+                          {req.code}
+                        </span>
+                        <h4 className="font-semibold text-slate-900 text-sm truncate mt-0.5">
+                          {req.title}
+                        </h4>
+                      </div>
+                      <StatusBadge status={req.status} />
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-slate-600">
+                      <span className="truncate">{req.department} · {req.requestedBy}</span>
+                      <span className="font-mono font-bold text-slate-900 shrink-0 ml-2">
+                        BDT {req.estimatedAmount.toLocaleString()}
+                      </span>
+                    </div>
+                    <div
+                      className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <StatusBadge status={req.priority} />
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedReq(req)}
+                          className="procura-btn-secondary h-8 px-2.5 text-[11px]"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>View</span>
+                        </button>
+                        {canEdit && (
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/requisitions/${req.id}/edit`)}
+                            className="procura-icon-btn h-8 w-8 text-teal-600"
+                            aria-label={`Edit ${req.code}`}
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
           {/* Pagination */}
-          <div className="p-3.5 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between text-xs text-slate-500">
+          <div className="p-3.5 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
             <span>
               Showing{' '}
               <strong className="text-slate-700">
@@ -444,21 +529,25 @@ export default function Requisitions() {
               of <strong className="text-slate-700">{filteredRequisitions.length}</strong> requisitions
             </span>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 self-end sm:self-auto">
               <button
+                type="button"
+                aria-label="Previous page"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
-                className="p-1 rounded border border-slate-200 bg-white text-slate-600 disabled:opacity-40 hover:bg-slate-50 cursor-pointer"
+                className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 disabled:opacity-40 hover:bg-slate-50 cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <span className="px-2 font-medium text-slate-700">
+              <span className="px-2.5 font-medium text-slate-700">
                 Page {currentPage} of {totalPages}
               </span>
               <button
+                type="button"
+                aria-label="Next page"
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 disabled={currentPage === totalPages}
-                className="p-1 rounded border border-slate-200 bg-white text-slate-600 disabled:opacity-40 hover:bg-slate-50 cursor-pointer"
+                className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 disabled:opacity-40 hover:bg-slate-50 cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>

@@ -19,6 +19,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import StatusBadge from '../components/StatusBadge';
+import SummaryCard from '../components/SummaryCard';
 import Modal from '../components/Modal';
 import { TableSkeleton } from '../components/MotionPrimitives';
 import { exportToCsv, printDocument, formatBDT } from '../utils/formatters';
@@ -261,17 +262,15 @@ export default function PurchaseOrders() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <button
-            onClick={handleExportCsv}
-            className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg flex items-center gap-1.5 cursor-pointer"
-          >
+        <div className="flex items-center gap-2.5 self-start sm:self-auto flex-wrap">
+          <button type="button" onClick={handleExportCsv} className="procura-btn-secondary">
             <Download className="w-3.5 h-3.5 text-slate-500" />
             <span>Export CSV</span>
           </button>
 
           {canManage && (
             <button
+              type="button"
               onClick={() => {
                 setNewPOData({
                   supplierId: suppliers[0]?.id || '',
@@ -285,7 +284,7 @@ export default function PurchaseOrders() {
                 });
                 setShowCreateModal(true);
               }}
-              className="px-4 py-2 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg shadow-sm shadow-teal-600/20 flex items-center gap-2 cursor-pointer"
+              className="procura-btn-primary"
             >
               <PlusCircle className="w-4 h-4" />
               <span>Create Purchase Order</span>
@@ -295,81 +294,68 @@ export default function PurchaseOrders() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-4.5 rounded-xl border border-slate-200/90 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-semibold uppercase tracking-wider">Total POs</span>
-            <div className="p-1.5 rounded-lg bg-slate-100 text-slate-600">
-              <Layers className="w-4 h-4" />
-            </div>
-          </div>
-          <span className="text-2xl font-bold text-slate-900 mt-2 block">{totalCount}</span>
-          <span className="text-[11px] text-slate-500 mt-0.5 block">Binding order registry</span>
-        </div>
-
-        <div className="bg-white p-4.5 rounded-xl border border-slate-200/90 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-semibold uppercase tracking-wider">Pending</span>
-            <div className="p-1.5 rounded-lg bg-amber-50 text-amber-600">
-              <Clock className="w-4 h-4" />
-            </div>
-          </div>
-          <span className="text-2xl font-bold text-amber-600 mt-2 block">{pendingCount}</span>
-          <span className="text-[11px] text-amber-600/80 mt-0.5 block">Draft or awaiting sign-off</span>
-        </div>
-
-        <div className="bg-white p-4.5 rounded-xl border border-slate-200/90 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-semibold uppercase tracking-wider">In Fulfillment</span>
-            <div className="p-1.5 rounded-lg bg-blue-50 text-blue-600">
-              <Truck className="w-4 h-4" />
-            </div>
-          </div>
-          <span className="text-2xl font-bold text-blue-600 mt-2 block">{inProgressCount}</span>
-          <span className="text-[11px] text-blue-700/80 mt-0.5 block">Issued, processing, shipped</span>
-        </div>
-
-        <div className="bg-white p-4.5 rounded-xl border border-slate-200/90 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-semibold uppercase tracking-wider">Delivered / Done</span>
-            <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
-              <CheckCircle2 className="w-4 h-4" />
-            </div>
-          </div>
-          <span className="text-2xl font-bold text-emerald-600 mt-2 block">{completedCount}</span>
-          <span className="text-[11px] text-emerald-700/80 mt-0.5 block">Verified receipts</span>
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <SummaryCard
+          label="Total POs"
+          value={totalCount}
+          subtitle="Binding order registry"
+          icon={Layers}
+          tone="slate"
+        />
+        <SummaryCard
+          label="Pending"
+          value={pendingCount}
+          subtitle="Draft or awaiting sign-off"
+          icon={Clock}
+          tone="amber"
+        />
+        <SummaryCard
+          label="In Fulfillment"
+          value={inProgressCount}
+          subtitle="Issued, processing, shipped"
+          icon={Truck}
+          tone="blue"
+        />
+        <SummaryCard
+          label="Delivered / Done"
+          value={completedCount}
+          subtitle="Verified receipts"
+          icon={CheckCircle2}
+          tone="emerald"
+        />
       </div>
 
       {/* Filters */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
-        <div className="relative w-full md:w-80">
+      <div className="procura-card p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="relative w-full lg:max-w-sm">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
+            aria-label="Search purchase orders"
             value={searchTerm}
             onChange={(e) => {
               setSearchTerm(e.target.value);
               setCurrentPage(1);
             }}
             placeholder="Search by PO code, vendor, tracking..."
-            className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:bg-white focus:outline-none"
+            className="procura-input pl-9"
           />
         </div>
 
-        <div className="flex items-center gap-2.5 w-full md:w-auto flex-wrap">
-          <div className="flex items-center gap-1.5 text-xs text-slate-500">
+        <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+          <div className="hidden sm:flex items-center gap-1.5 text-xs font-medium text-slate-500">
             <Filter className="w-3.5 h-3.5" />
             <span>Filter:</span>
           </div>
 
           <select
+            aria-label="Filter purchase orders by status"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value);
               setCurrentPage(1);
             }}
-            className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700"
+            className="procura-select flex-1 sm:flex-none min-w-[140px]"
           >
             {statuses.map((s) => (
               <option key={s} value={s}>
@@ -379,12 +365,13 @@ export default function PurchaseOrders() {
           </select>
 
           <select
+            aria-label="Filter purchase orders by department"
             value={deptFilter}
             onChange={(e) => {
               setDeptFilter(e.target.value);
               setCurrentPage(1);
             }}
-            className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700"
+            className="procura-select flex-1 sm:flex-none min-w-[155px]"
           >
             {departments.map((d) => (
               <option key={d} value={d}>
@@ -399,20 +386,20 @@ export default function PurchaseOrders() {
       {dataLoading && purchaseOrders.length === 0 ? (
         <TableSkeleton rows={5} cols={8} />
       ) : (
-        <div className="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
-          <div className="overflow-x-auto">
+        <div className="procura-card overflow-hidden">
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[11px]">
-                  <th className="py-3 px-4">PO Code</th>
-                  <th className="py-3 px-4">Supplier</th>
-                  <th className="py-3 px-4">Order Date</th>
-                  <th className="py-3 px-4">Est. Delivery</th>
-                  <th className="py-3 px-4">Department</th>
-                  <th className="py-3 px-4 text-right">Total Amount</th>
-                  <th className="py-3 px-4 text-center">Payment</th>
-                  <th className="py-3 px-4 text-center">Order Status</th>
-                  <th className="py-3 px-4 text-center">Actions</th>
+                <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider text-[10px]">
+                  <th className="py-3 px-3.5">PO Code</th>
+                  <th className="py-3 px-3.5">Supplier</th>
+                  <th className="py-3 px-3.5 hidden 2xl:table-cell">Order Date</th>
+                  <th className="py-3 px-3.5 hidden xl:table-cell">Est. Delivery</th>
+                  <th className="py-3 px-3.5">Department</th>
+                  <th className="py-3 px-3.5 text-right">Total Amount</th>
+                  <th className="py-3 px-3.5 text-center">Payment</th>
+                  <th className="py-3 px-3.5 text-center">Order Status</th>
+                  <th className="py-3 px-3.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -445,50 +432,64 @@ export default function PurchaseOrders() {
                       onClick={() => openDetailModal(po)}
                       className="hover:bg-teal-50/30 transition-colors cursor-pointer group"
                     >
-                      <td className="py-3.5 px-4 font-mono font-bold text-teal-700 whitespace-nowrap">
+                      <td className="py-3 px-3.5 font-mono font-bold text-teal-700 whitespace-nowrap">
                         {po.code}
                       </td>
-                      <td className="py-3.5 px-4 font-semibold text-slate-900 group-hover:text-teal-700">
-                        {po.supplier}
+                      <td className="py-3 px-3.5 font-semibold text-slate-900 group-hover:text-teal-700 max-w-[190px]">
+                        <span className="block truncate" title={po.supplier}>
+                          {po.supplier}
+                        </span>
                       </td>
-                      <td className="py-3.5 px-4 text-slate-500 whitespace-nowrap">{po.orderDate}</td>
-                      <td className="py-3.5 px-4 text-slate-600 font-medium whitespace-nowrap">
+                      <td className="py-3 px-3.5 text-slate-500 whitespace-nowrap hidden 2xl:table-cell">
+                        {po.orderDate}
+                      </td>
+                      <td className="py-3 px-3.5 text-slate-600 font-medium whitespace-nowrap hidden xl:table-cell">
                         {po.deliveryDate || '—'}
                       </td>
-                      <td className="py-3.5 px-4 text-slate-600">{po.department}</td>
-                      <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
+                      <td className="py-3 px-3.5 text-slate-600 max-w-[130px]">
+                        <span className="block truncate" title={po.department}>
+                          {po.department}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3.5 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
                         BDT {po.totalAmount.toLocaleString()}
                       </td>
-                      <td className="py-3.5 px-4 text-center">
+                      <td className="py-3 px-3.5 text-center whitespace-nowrap">
                         <StatusBadge status={po.paymentStatus} />
                       </td>
-                      <td className="py-3.5 px-4 text-center">
+                      <td className="py-3 px-3.5 text-center whitespace-nowrap">
                         <StatusBadge status={po.orderStatus} />
                       </td>
-                      <td className="py-3.5 px-4 text-center" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-center gap-1.5">
+                      <td className="py-3 px-3.5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <div className="inline-flex items-center justify-end gap-1">
                           <button
+                            type="button"
                             onClick={() => openDetailModal(po)}
-                            className="p-1 rounded hover:bg-slate-100 text-slate-500 hover:text-slate-800 cursor-pointer"
+                            className="procura-icon-btn h-7 w-7"
                             title="Inspect & Update PO"
+                            aria-label={`Inspect purchase order ${po.code}`}
                           >
-                            <Eye className="w-4 h-4" />
+                            <Eye className="w-3.5 h-3.5" />
                           </button>
                           <button
+                            type="button"
                             onClick={() => handlePrintPO(po)}
-                            className="p-1 rounded hover:bg-slate-100 text-slate-500 hover:text-slate-800 cursor-pointer"
+                            className="procura-icon-btn h-7 w-7"
                             title="Print Official PO"
+                            aria-label={`Print purchase order ${po.code}`}
                           >
-                            <Printer className="w-4 h-4" />
+                            <Printer className="w-3.5 h-3.5" />
                           </button>
                           {isAdmin && (
                             <button
+                              type="button"
                               disabled={submitting}
                               onClick={(e) => handleDeletePO(po, e)}
-                              className="p-1 rounded hover:bg-rose-50 text-slate-400 hover:text-rose-600 cursor-pointer disabled:opacity-40"
+                              className="procura-icon-btn h-7 w-7 text-slate-400 hover:text-rose-600 hover:bg-rose-50 hover:border-rose-200 disabled:opacity-40"
                               title="Delete Purchase Order (Admin)"
+                              aria-label={`Delete purchase order ${po.code}`}
                             >
-                              <Trash2 className="w-4 h-4" />
+                              <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           )}
                         </div>
@@ -498,6 +499,74 @@ export default function PurchaseOrders() {
                 )}
               </tbody>
             </table>
+          </div>
+
+          {/* Mobile Card View */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {paginatedOrders.length === 0 ? (
+              <div className="py-10 px-4 text-center space-y-2">
+                <p className="text-sm font-semibold text-slate-800">
+                  {purchaseOrders.length === 0
+                    ? 'No purchase orders have been created yet.'
+                    : 'No purchase orders match your filters'}
+                </p>
+                <p className="text-xs text-slate-500">
+                  {purchaseOrders.length === 0
+                    ? 'Awarded contracts and purchase orders will appear here.'
+                    : 'Adjust your search query or filters.'}
+                </p>
+              </div>
+            ) : (
+              paginatedOrders.map((po) => (
+                <div
+                  key={po.id}
+                  onClick={() => openDetailModal(po)}
+                  className="p-4 space-y-2.5 active:bg-slate-50 cursor-pointer"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="font-mono text-[11px] font-bold text-teal-700 block">
+                        {po.code}
+                      </span>
+                      <h4 className="font-semibold text-slate-900 text-sm truncate mt-0.5">
+                        {po.supplier}
+                      </h4>
+                    </div>
+                    <StatusBadge status={po.orderStatus} />
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-slate-600">
+                    <span className="truncate">{po.department} · Delivery {po.deliveryDate || '—'}</span>
+                    <span className="font-mono font-bold text-slate-900 shrink-0 ml-2">
+                      BDT {po.totalAmount.toLocaleString()}
+                    </span>
+                  </div>
+                  <div
+                    className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <StatusBadge status={po.paymentStatus} />
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openDetailModal(po)}
+                        className="procura-btn-secondary h-8 px-2.5 text-[11px]"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>View</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handlePrintPO(po)}
+                        className="procura-icon-btn h-8 w-8"
+                        aria-label={`Print ${po.code}`}
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
 
           <div className="p-3.5 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between text-xs text-slate-500">
