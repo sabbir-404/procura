@@ -9,10 +9,13 @@
 
 BEGIN;
 
--- 1. Remove single test-only identity disclosure audit log for E2E test tender TND-2026-101
+-- 1. Remove the 2 test-only identity disclosure audit logs for E2E test tender TND-2026-101
 DELETE FROM public.identity_audit_logs
-WHERE id = '771a70af-2f82-4c1f-bba5-8fe2e4d81556'
-  AND tender_id = 'a8777d54-0720-4363-a2d0-aab421c319a4';
+WHERE tender_id = 'a8777d54-0720-4363-a2d0-aab421c319a4'
+  AND id IN (
+    '771a70af-2f82-4c1f-bba5-8fe2e4d81556',
+    'd20730bd-1b83-43be-ae7c-4cdffc9d8221'
+  );
 
 -- 2. Move E2E test tender TND-2026-101 out of Awarded status and remove it
 --    (cascades its 2 test bids, 2 bid_identity_mappings, and 1 bid_clarification)
