@@ -683,6 +683,33 @@ Deno.serve(async (req: Request) => {
         nextSupplierId = null;
       }
 
+      // Handle secure email update through Supabase Auth Admin API when email changes
+      let nextEmail = target.email;
+      if (body.email !== undefined) {
+        const candidateEmail = String(body.email || "").trim().toLowerCase();
+        if (!candidateEmail || !EMAIL_REGEX.test(candidateEmail) || candidateEmail.length > 254) {
+          return jsonResponse({ error: "Please provide a valid email address." }, 400);
+        }
+        if (candidateEmail !== String(target.email || "").toLowerCase()) {
+          const { error: emailAuthErr } = await supabaseAdmin.auth.admin.updateUserById(userId, {
+            email: candidateEmail,
+            email_confirm: true,
+          });
+          if (emailAuthErr) {
+            const msg = emailAuthErr.message || "Failed to update email in Supabase Auth.";
+            const isDup =
+              msg.toLowerCase().includes("already") ||
+              msg.toLowerCase().includes("registered") ||
+              msg.toLowerCase().includes("exists");
+            return jsonResponse(
+              { error: isDup ? "Another user account is already using this email address." : msg },
+              isDup ? 409 : 400
+            );
+          }
+          nextEmail = candidateEmail;
+        }
+      }
+
       // Enforce auth-level ban / unban when accountStatus changes
       if (body.accountStatus !== undefined && nextStatus !== target.account_status) {
         const banDuration = nextStatus === "Disabled" ? "876000h" : "none";
@@ -695,6 +722,7 @@ Deno.serve(async (req: Request) => {
       }
 
       const profileUpdates: Record<string, unknown> = {
+        email: nextEmail,
         role: nextRole,
         role_label: ROLE_LABELS[nextRole],
         supplier_id: nextSupplierId,
@@ -883,6 +911,110 @@ Deno.serve(async (req: Request) => {
         success: true,
         mode: "deleted",
         message: "User account permanently deleted.",
+      });
+    }
+
+    // =========================================================================
+    // 5. GET USER HISTORY (PROCUREMENT COUNTS + RECENT ACCOUNT ACTIVITIES)
+    // =========================================================================
+    if (action === "get_user_history") {
+      const userId = String(body.userId || "").trim();
+      if (!userId) return jsonResponse({ error: "userId is required." }, 400);
+
+      const { data: targetProfile, error: targetErr } = await supabaseAdmin
+        .from("profiles")
+        .select("id, organization_id, supplier_id")
+        .eq("id", userId)
+        .maybeSingle();
+
+      if (targetErr || !targetProfile) {
+        return jsonResponse({ error: "Target user account not found." }, 404);
+      }
+      if (targetProfile.organization_id !== callerProfile.organization_id) {
+        return jsonResponse(
+          { error: "Forbidden: You cannot inspect users belonging to another organization." },
+          403
+        );
+      }
+
+      const [history, activitiesRes] = await Promise.all([
+        checkUserProcurementHistory(supabaseAdmin, userId, targetProfile.supplier_id),
+        supabaseAdmin
+          .from("activities")
+          .select("id, actor_name, title, status, entity_type, created_at")
+          .eq("organization_id", callerProfile.organization_id)
+          .or(`actor_id.eq.${userId},entity_id.eq.${userId}`)
+          .order("created_at", { ascending: false })
+          .limit(8),
+      ]);
+
+      return jsonResponse({
+        success: true,
+        hasHistory: history.hasHistory,
+        totalHistory: history.totalHistory,
+        historyCounts: history.historyCounts,
+        recentActivities: activitiesRes.data || [],
+      });
+    }
+
+    // =========================================================================
+    // 6. INITIATE PASSWORD RESET WORKFLOW (NEVER VIEWS OR EXPOSES PASSWORDS)
+    // =========================================================================
+    if (action === "send_password_reset") {
+      const userId = String(body.userId || "").trim();
+      if (!userId) return jsonResponse({ error: "userId is required." }, 400);
+
+      const { data: targetProfile, error: targetErr } = await supabaseAdmin
+        .from("profiles")
+        .select("id, full_name, email, account_status, organization_id")
+        .eq("id", userId)
+        .maybeSingle();
+
+      if (targetErr || !targetProfile) {
+        return jsonResponse({ error: "Target user account not found." }, 404);
+      }
+      if (targetProfile.organization_id !== callerProfile.organization_id) {
+        return jsonResponse(
+          { error: "Forbidden: You cannot initiate password resets for another organization." },
+          403
+        );
+      }
+      if (targetProfile.account_status === "Disabled") {
+        return jsonResponse(
+          { error: "Cannot send a password reset email to a disabled account. Re-enable the account first." },
+          400
+        );
+      }
+      if (!anonKey) {
+        return jsonResponse({ error: "Password reset service is not configured." }, 500);
+      }
+
+      const redirectOrigin = configuredSiteUrl || req.headers.get("origin") || "";
+      const publicClient = createClient(supabaseUrl, anonKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+      const { error: resetErr } = await publicClient.auth.resetPasswordForEmail(targetProfile.email, {
+        redirectTo: redirectOrigin ? `${redirectOrigin}/login?recovery=1` : undefined,
+      });
+
+      if (resetErr) {
+        return jsonResponse(
+          { error: resetErr.message || "Unable to dispatch password reset email." },
+          400
+        );
+      }
+
+      await logAdminActivity(
+        supabaseAdmin,
+        callerProfile,
+        `Password Reset Initiated: ${targetProfile.full_name} (${targetProfile.email})`,
+        "Security",
+        userId
+      );
+
+      return jsonResponse({
+        success: true,
+        message: `Password reset instructions sent to ${targetProfile.email}.`,
       });
     }
 

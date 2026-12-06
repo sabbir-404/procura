@@ -76,6 +76,7 @@ async function run() {
   const pageErrors = [];
   const createdUserIds = [];
   const createdReqIds = [];
+  const createdPoIds = [];
   let adminToken = null;
   let adminClient = null;
   let adminUserId = null;
@@ -165,6 +166,15 @@ async function run() {
     record(
       'list_users never exposes password hashes or tokens',
       !listStr.includes('encrypted_password') && !listStr.includes('refresh_token') && !listStr.includes('service_role')
+    );
+
+    // Verify all 3 genuine pre-existing accounts appear in Admin directory
+    const baselineEmails = new Set((initialList.data.users || []).map((u) => u.email));
+    record(
+      'All genuine existing accounts (admin@procura.com, t@c.c, sabbirislam7088@gmail.com) visible in Admin directory',
+      baselineEmails.has('admin@procura.com') &&
+        baselineEmails.has('t@c.c') &&
+        baselineEmails.has('sabbirislam7088@gmail.com')
     );
 
     // Last-admin & self-protection BEFORE adding second admin
@@ -327,31 +337,40 @@ async function run() {
       [403, 404].includes(crossUpdate.status) && [403, 404].includes(crossDelete.status)
     );
 
-    // Edit user details & change permitted role
+    // Edit user details, email via Supabase Auth, & change permitted role
+    const UPDATED_OFFICER_EMAIL = `e2e.um.officer.renamed.${ts}@procura-test.local`;
     const editRes = await callAdminUsers(adminToken, {
       action: 'update_user',
       userId: officerId,
       fullName: `E2E Officer Updated ${ts}`,
+      email: UPDATED_OFFICER_EMAIL,
       role: 'approver',
       department: 'Updated Dept',
       title: 'Lead Reviewer',
     });
     record(
-      'Admin edits user details and changes role (procurement_officer -> approver)',
+      'Admin edits user details, email, and changes role (procurement_officer -> approver)',
       editRes.status === 200 &&
         editRes.data?.user?.role === 'approver' &&
+        editRes.data?.user?.email === UPDATED_OFFICER_EMAIL &&
         editRes.data?.user?.full_name === `E2E Officer Updated ${ts}`
     );
 
-    // Change back to procurement_officer for balanced summary check
+    const renamedLogin = await makeClient().auth.signInWithPassword({ email: UPDATED_OFFICER_EMAIL, password: PASS });
+    record('User authenticates with updated email address', !renamedLogin.error && Boolean(renamedLogin.data?.session));
+
+    // Restore original email & role back to procurement_officer for balanced summary check
     const revertRoleRes = await callAdminUsers(adminToken, {
       action: 'update_user_role',
       userId: officerId,
+      email: OFFICER_EMAIL,
       role: 'procurement_officer',
     });
     record(
       'Admin changes role back (approver -> procurement_officer)',
-      revertRoleRes.status === 200 && revertRoleRes.data?.user?.role === 'procurement_officer'
+      revertRoleRes.status === 200 &&
+        revertRoleRes.data?.user?.role === 'procurement_officer' &&
+        revertRoleRes.data?.user?.email === OFFICER_EMAIL
     );
 
     // Disable & re-enable account
@@ -417,6 +436,41 @@ async function run() {
       .maybeSingle();
     record('Historical requisition remains intact after deactivation', Boolean(reqStillThere?.id));
 
+    // Historical VENDOR protection check: create temp PO linked to test vendor supplier
+    const { data: poRow, error: poErr } = await adminClient
+      .from('purchase_orders')
+      .insert({
+        organization_id: callerOrgId,
+        supplier_id: vendorSupplierId,
+        supplier_name: vendorCompanyName,
+        department: 'Procurement Operations',
+        delivery_date: '2027-02-01',
+        delivery_location: 'HQ',
+        total_amount: 120000,
+        payment_status: 'Pending',
+        order_status: 'Issued',
+        created_by: adminUserId,
+      })
+      .select('id')
+      .single();
+    record('Test PO created for historical vendor protection check', !poErr && Boolean(poRow?.id));
+    if (poRow?.id) createdPoIds.push(poRow.id);
+
+    const histVendorDel = await callAdminUsers(adminToken, { action: 'delete_user', userId: vendorId });
+    record(
+      'Deleting vendor with historical PO deactivates safely instead of hard-deleting',
+      histVendorDel.status === 200 && histVendorDel.data?.mode === 'deactivated'
+    );
+    const histVendorDetail = await callAdminUsers(adminToken, { action: 'get_user_history', userId: vendorId });
+    record(
+      'get_user_history returns live historical PO count and recent activities',
+      histVendorDetail.status === 200 &&
+        histVendorDetail.data?.hasHistory === true &&
+        (histVendorDetail.data?.historyCounts?.purchaseOrders ?? 0) >= 1
+    );
+    // Re-enable test vendor so UI checks see it active and clean up temp PO later
+    await callAdminUsers(adminToken, { action: 'update_user_status', userId: vendorId, accountStatus: 'Active' });
+
     // Fetch live post-creation summary to assert against UI cards
     const liveList = await callAdminUsers(adminToken, { action: 'list_users' });
     const expectedSummary = liveList.data.summary;
@@ -440,7 +494,7 @@ async function run() {
     await page.click('button[type="submit"]');
     await page.waitForURL('**/dashboard', { timeout: 15000 });
     await page.goto(`${BASE_URL}/settings`, { waitUntil: 'networkidle' });
-    await page.getByRole('button', { name: /User Management/i }).click();
+    await page.getByRole('tab', { name: /User Management/i }).click();
     await page.waitForTimeout(1000);
 
     const umText = await page.textContent('main');
@@ -466,7 +520,13 @@ async function run() {
           summaryCardsText.includes('Vendors'))
     );
 
-    // Search filter
+    // Search by supplier company name
+    await page.fill('input[placeholder*="Search name"]', vendorCompanyName);
+    await page.waitForTimeout(200);
+    record('Search by supplier company name filters table to matching Vendor', (await page.locator('tbody tr').count()) === 1);
+    await page.fill('input[placeholder*="Search name"]', '');
+
+    // Search filter by email
     await page.fill('input[placeholder*="Search name"]', VENDOR_EMAIL);
     await page.waitForTimeout(200);
     record('Search filters table to exact matching Vendor', (await page.locator('tbody tr').count()) === 1);
@@ -519,6 +579,11 @@ async function run() {
     await adminCtx.close();
 
     console.log('\n=== 4. Cleanup, Permanent Deletion & Post-Test Integrity Verification ===');
+    for (const pid of createdPoIds) {
+      await adminClient.from('purchase_orders').delete().eq('id', pid);
+    }
+    createdPoIds.length = 0;
+
     for (const rid of createdReqIds) {
       await adminClient.from('requisitions').delete().eq('id', rid);
     }
@@ -554,6 +619,9 @@ async function run() {
     console.log(`\nALL AUTHENTICATED CHECKS PASSED: ${results.filter((r) => r.passed).length}/${results.length}`);
   } finally {
     if (adminToken && adminClient) {
+      for (const pid of createdPoIds) {
+        await adminClient.from('purchase_orders').delete().eq('id', pid).catch(() => {});
+      }
       for (const rid of createdReqIds) {
         await adminClient.from('requisitions').delete().eq('id', rid).catch(() => {});
       }

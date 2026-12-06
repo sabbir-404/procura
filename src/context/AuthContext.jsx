@@ -55,6 +55,13 @@ export function AuthProvider({ children }) {
       if (error) throw error;
 
       const mapped = mapProfile(data, authSession.user);
+      if (mapped?.accountStatus === 'Disabled') {
+        await supabase.auth.signOut();
+        setSession(null);
+        setCurrentUser(null);
+        setAuthError('Your account has been disabled by an Organization Administrator.');
+        return null;
+      }
       setSession(authSession);
       setCurrentUser(mapped);
       setAuthError(null);
@@ -102,6 +109,11 @@ export function AuthProvider({ children }) {
       throw error;
     }
     const profile = await loadUserProfile(data.session);
+    if (!profile) {
+      const err = new Error('Your account has been disabled by an Organization Administrator.');
+      setAuthError(err.message);
+      throw err;
+    }
     return { session: data.session, profile };
   };
 

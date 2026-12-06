@@ -25,6 +25,8 @@ import {
   Store,
   Copy,
   RotateCcw,
+  Mail,
+  History,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useApp } from '../../context/AppContext';
@@ -161,9 +163,13 @@ export default function Settings() {
   const [creatingUser, setCreatingUser] = useState(false);
 
   const [viewingUser, setViewingUser] = useState(null);
+  const [viewingHistory, setViewingHistory] = useState(null);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [sendingResetId, setSendingResetId] = useState(null);
   const [editingUser, setEditingUser] = useState(null);
   const [editForm, setEditForm] = useState({
     fullName: '',
+    email: '',
     role: 'procurement_officer',
     accountStatus: 'Active',
     department: '',
@@ -389,10 +395,37 @@ export default function Settings() {
     }
   };
 
+  const handleOpenViewUser = async (u) => {
+    setViewingUser(u);
+    setViewingHistory(null);
+    setLoadingHistory(true);
+    try {
+      const res = await organizationService.getUserHistory(u.id);
+      setViewingHistory(res);
+    } catch {
+      setViewingHistory(null);
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
+
+  const handleSendPasswordReset = async (u) => {
+    setSendingResetId(u.id);
+    try {
+      const res = await organizationService.sendPasswordReset(u.id);
+      addToast(res?.message || `Password reset email sent to ${u.email}.`, 'success');
+    } catch (err) {
+      addToast(err.message || 'Could not send password reset email.', 'error');
+    } finally {
+      setSendingResetId(null);
+    }
+  };
+
   const handleOpenEditModal = (u) => {
     setEditingUser(u);
     setEditForm({
       fullName: u.full_name || '',
+      email: u.email || '',
       role: u.role || 'procurement_officer',
       accountStatus: u.account_status === 'Disabled' ? 'Disabled' : 'Active',
       department: u.department || '',
@@ -413,10 +446,16 @@ export default function Settings() {
       addToast('Full name is required.', 'error');
       return;
     }
+    const normalizedEmail = editForm.email.trim().toLowerCase();
+    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      addToast('A valid email address is required.', 'error');
+      return;
+    }
     setUpdatingUser(true);
     try {
       await organizationService.updateUser(editingUser.id, {
         fullName: editForm.fullName.trim(),
+        email: normalizedEmail,
         role: editForm.role,
         accountStatus: editForm.accountStatus,
         department: editForm.department.trim(),
@@ -946,6 +985,43 @@ export default function Settings() {
               </div>
             </div>
 
+            {/* Role Category Filter Pills */}
+            <div className="px-4 pt-3 pb-2.5 bg-white border-b border-slate-100 flex items-center gap-1.5 flex-wrap">
+              {[
+                { key: 'All', label: 'All Users', count: userSummary.total },
+                { key: 'admin', label: 'Administrators', count: userSummary.admins },
+                { key: 'procurement_officer', label: 'Procurement Officers', count: userSummary.procurement_officers },
+                { key: 'approver', label: 'Approvers', count: userSummary.approvers },
+                { key: 'vendor', label: 'Vendors', count: userSummary.vendors },
+              ].map((cat) => {
+                const active = roleFilter === cat.key;
+                return (
+                  <button
+                    key={cat.key}
+                    type="button"
+                    onClick={() => {
+                      setRoleFilter(cat.key);
+                      setUserPage(1);
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-teal-600 text-white shadow-sm'
+                        : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
+                    }`}
+                  >
+                    <span>{cat.label}</span>
+                    <span
+                      className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
+                        active ? 'bg-white/20 text-white' : 'bg-white text-slate-600'
+                      }`}
+                    >
+                      {cat.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
             {/* Search & Filters */}
             <div className="p-3.5 sm:p-4 bg-slate-50/70 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center gap-2.5">
               <div className="relative flex-1 min-w-0 lg:max-w-xs">
@@ -1145,6 +1221,16 @@ export default function Settings() {
                                     {u.title}
                                   </span>
                                 )}
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyId(u.id)}
+                                  title={`Click to copy User ID: ${u.id}`}
+                                  aria-label={`Copy user ID for ${u.full_name}`}
+                                  className="2xl:hidden mt-0.5 inline-flex items-center gap-1 font-mono text-[10px] text-slate-400 hover:text-teal-700 cursor-pointer"
+                                >
+                                  <span>ID: {u.id.slice(0, 8)}</span>
+                                  <Copy className="w-2.5 h-2.5 opacity-60 shrink-0" />
+                                </button>
                               </td>
 
                               <td className="py-3 px-3 max-w-[165px]">
@@ -1163,6 +1249,14 @@ export default function Settings() {
                                 >
                                   {roleInfo.label}
                                 </span>
+                                {u.organization_name && (
+                                  <span
+                                    className="2xl:hidden block text-[10px] text-slate-400 truncate max-w-[130px] mt-0.5"
+                                    title={u.organization_name}
+                                  >
+                                    {u.organization_name}
+                                  </span>
+                                )}
                               </td>
 
                               <td className="py-3 px-3 hidden 2xl:table-cell max-w-[160px]">
@@ -1208,7 +1302,7 @@ export default function Settings() {
                                 <div className="inline-flex items-center justify-end gap-1">
                                   <button
                                     type="button"
-                                    onClick={() => setViewingUser(u)}
+                                    onClick={() => handleOpenViewUser(u)}
                                     title="View User Details"
                                     aria-label={`View details for ${u.full_name}`}
                                     className="procura-icon-btn h-7 w-7"
@@ -1365,7 +1459,7 @@ export default function Settings() {
                           <div className="pt-2 border-t border-slate-100 flex items-center justify-end gap-1.5">
                             <button
                               type="button"
-                              onClick={() => setViewingUser(u)}
+                              onClick={() => handleOpenViewUser(u)}
                               className="procura-btn-secondary h-8 px-2.5 text-[11px]"
                             >
                               <Eye className="w-3.5 h-3.5" />
@@ -1793,25 +1887,111 @@ export default function Settings() {
               </div>
             )}
 
-            <div className="pt-2 border-t border-slate-100 flex justify-end gap-2">
+            {/* Account & Procurement History */}
+            <div className="p-4 rounded-xl bg-slate-50/90 border border-slate-200 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-slate-800 uppercase tracking-wider inline-flex items-center gap-1.5">
+                  <History className="w-3.5 h-3.5 text-teal-600" />
+                  <span>Account & Procurement History</span>
+                </span>
+                {viewingHistory?.hasHistory && (
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                    Protected History ({viewingHistory.totalHistory})
+                  </span>
+                )}
+              </div>
+
+              {loadingHistory ? (
+                <div className="py-2 flex items-center gap-2 text-slate-500 text-[11px]">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-teal-600" />
+                  <span>Loading account history from Supabase...</span>
+                </div>
+              ) : viewingHistory ? (
+                <>
+                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
+                    {[
+                      ['Reqs', viewingHistory.historyCounts?.requisitions ?? 0],
+                      ['Tenders', viewingHistory.historyCounts?.tenders ?? 0],
+                      ['Bids', viewingHistory.historyCounts?.bids ?? 0],
+                      ['POs', viewingHistory.historyCounts?.purchaseOrders ?? 0],
+                      ['Approvals', viewingHistory.historyCounts?.approvals ?? 0],
+                      ['Audits', viewingHistory.historyCounts?.auditLogs ?? 0],
+                    ].map(([lbl, val]) => (
+                      <div key={lbl} className="p-2 rounded-lg bg-white border border-slate-200/80">
+                        <span className="font-mono font-bold text-slate-900 text-sm block">{val}</span>
+                        <span className="text-[10px] text-slate-500">{lbl}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {viewingHistory.recentActivities?.length > 0 && (
+                    <div className="space-y-1.5 pt-1 border-t border-slate-200/70">
+                      <span className="text-[10px] font-semibold uppercase text-slate-500 block">
+                        Recent Activity Log
+                      </span>
+                      <div className="space-y-1 max-h-32 overflow-y-auto">
+                        {viewingHistory.recentActivities.map((act) => (
+                          <div
+                            key={act.id}
+                            className="flex items-center justify-between gap-2 text-[11px] bg-white px-2.5 py-1.5 rounded-lg border border-slate-100"
+                          >
+                            <span className="text-slate-700 truncate" title={act.title}>
+                              {act.title}
+                            </span>
+                            <span className="text-[10px] text-slate-400 shrink-0">
+                              {formatCreatedDate(act.created_at)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p className="text-[11px] text-slate-500">No historical procurement activity recorded yet.</p>
+              )}
+            </div>
+
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  const target = viewingUser;
-                  setViewingUser(null);
-                  handleOpenEditModal(target);
-                }}
-                className="px-3.5 py-2 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg cursor-pointer"
+                disabled={viewingUser.account_status === 'Disabled' || sendingResetId === viewingUser.id}
+                onClick={() => handleSendPasswordReset(viewingUser)}
+                className="px-3 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                title={
+                  viewingUser.account_status === 'Disabled'
+                    ? 'Re-enable account before sending password reset'
+                    : 'Send secure password reset email via Supabase Auth'
+                }
               >
-                Edit User
+                {sendingResetId === viewingUser.id ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Mail className="w-3.5 h-3.5 text-teal-600" />
+                )}
+                <span>Send Password Reset</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setViewingUser(null)}
-                className="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
-              >
-                Close
-              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = viewingUser;
+                    setViewingUser(null);
+                    handleOpenEditModal(target);
+                  }}
+                  className="px-3.5 py-2 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg cursor-pointer"
+                >
+                  Edit User
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewingUser(null)}
+                  className="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         </Modal>
@@ -1846,6 +2026,19 @@ export default function Settings() {
               </div>
 
               <div className="space-y-1">
+                <label className="font-semibold text-slate-700">Email Address (Auth Identity) *</label>
+                <input
+                  type="email"
+                  required
+                  value={editForm.email}
+                  onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
                 <label className="font-semibold text-slate-700">Assigned Role *</label>
                 <select
                   disabled={editingUser.id === currentUser?.id}
@@ -1859,9 +2052,7 @@ export default function Settings() {
                   <option value="vendor">Verified Vendor (Supplier)</option>
                 </select>
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label className="font-semibold text-slate-700">Account Status *</label>
                 <select
@@ -1874,7 +2065,9 @@ export default function Settings() {
                   <option value="Disabled">Disabled (Suspend Login)</option>
                 </select>
               </div>
+            </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label className="font-semibold text-slate-700">Phone</label>
                 <input
@@ -1883,6 +2076,22 @@ export default function Settings() {
                   onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900"
                 />
+              </div>
+              <div className="space-y-1">
+                <label className="font-semibold text-slate-700">Password Management</label>
+                <button
+                  type="button"
+                  disabled={editingUser.account_status === 'Disabled' || sendingResetId === editingUser.id}
+                  onClick={() => handleSendPasswordReset(editingUser)}
+                  className="w-full px-3 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
+                >
+                  {sendingResetId === editingUser.id ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Mail className="w-3.5 h-3.5 text-teal-600" />
+                  )}
+                  <span>Send Password Reset Email</span>
+                </button>
               </div>
             </div>
 

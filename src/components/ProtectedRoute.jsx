@@ -17,7 +17,7 @@ export default function ProtectedRoute({ allowedRoles, children }) {
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || currentUser?.accountStatus === 'Disabled') {
     return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   }
 

@@ -131,11 +131,70 @@ export const organizationService = {
   },
 
   async updateUserRole(userId, role, extra = {}) {
-    return this.updateUser(userId, { role, ...extra });
+    const { data, error } = await supabase.functions.invoke('admin-users', {
+      body: {
+        action: 'update_user_role',
+        userId,
+        role,
+        ...extra,
+      },
+    });
+    if (error) {
+      throw await parseFunctionError(error, 'Unable to update user role.');
+    }
+    if (data?.error) {
+      throw new Error(data.error);
+    }
+    return data;
   },
 
   async updateUserStatus(userId, accountStatus) {
-    return this.updateUser(userId, { accountStatus });
+    const { data, error } = await supabase.functions.invoke('admin-users', {
+      body: {
+        action: 'update_user_status',
+        userId,
+        accountStatus,
+      },
+    });
+    if (error) {
+      throw await parseFunctionError(error, 'Unable to update user status.');
+    }
+    if (data?.error) {
+      throw new Error(data.error);
+    }
+    return data;
+  },
+
+  async getUserHistory(userId) {
+    const { data, error } = await supabase.functions.invoke('admin-users', {
+      body: {
+        action: 'get_user_history',
+        userId,
+      },
+    });
+    if (error) {
+      throw await parseFunctionError(error, 'Unable to load account history.');
+    }
+    if (data?.error) {
+      throw new Error(data.error);
+    }
+    return data;
+  },
+
+  async sendPasswordReset(userId) {
+    const { data, error } = await supabase.functions.invoke('admin-users', {
+      body: {
+        action: 'send_password_reset',
+        userId,
+      },
+    });
+    if (error) {
+      throw await parseFunctionError(error, 'Unable to send password reset email.');
+    }
+    if (data?.error) {
+      throw new Error(data.error);
+    }
+    return data;
   },
 
   async deleteUserAccount(userId) {
