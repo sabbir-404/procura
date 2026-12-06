@@ -76,7 +76,8 @@ async function run() {
   const pageErrors = [];
   const createdUserIds = [];
   const createdReqIds = [];
-  const createdPoIds = [];
+  const createdPoRecords = []; // { id, code }
+  let cleanupErrors = [];
   let adminToken = null;
   let adminClient = null;
   let adminUserId = null;
@@ -429,47 +430,115 @@ async function run() {
       'Deleting user with historical procurement records deactivates instead of hard-deleting',
       histDel.status === 200 && histDel.data?.mode === 'deactivated'
     );
-    const { data: reqStillThere } = await adminClient
+    const { data: reqStillThere, error: reqCheckErr } = await adminClient
       .from('requisitions')
       .select('id')
       .eq('id', reqData.id)
       .maybeSingle();
-    record('Historical requisition remains intact after deactivation', Boolean(reqStillThere?.id));
+    record(
+      'Historical requisition remains intact after deactivation',
+      !reqCheckErr && Boolean(reqStillThere?.id),
+      reqCheckErr?.message || ''
+    );
 
-    // Historical VENDOR protection check: create temp PO linked to test vendor supplier
-    const { data: poRow, error: poErr } = await adminClient
+    // Historical VENDOR protection check: create temp PO via official create_purchase_order RPC
+    const { data: poRpcData, error: poErr } = await adminClient.rpc('create_purchase_order', {
+      p_supplier_id: vendorSupplierId,
+      p_department: 'Procurement Operations',
+      p_delivery_date: '2027-02-01',
+      p_delivery_location: 'HQ Test Hub',
+      p_requisition_id: null,
+      p_notes: `E2E historical vendor protection test ${ts}`,
+      p_items: [
+        {
+          name: `E2E Protected Vendor Item ${ts}`,
+          description: 'Historical PO guard line item',
+          quantity: 2,
+          unit: 'Units',
+          unit_price: 60000,
+        },
+      ],
+    });
+    record(
+      'Test PO created for historical vendor protection check',
+      !poErr && Boolean(poRpcData?.id),
+      poErr?.message || (poRpcData?.code ? `${poRpcData.code}` : 'No PO returned')
+    );
+    if (poRpcData?.id) {
+      createdPoRecords.push({ id: poRpcData.id, code: poRpcData.code });
+    }
+
+    // Verify actual PO database state (supplier_id, organization_id, total_amount)
+    const { data: poDbBefore, error: poReadBeforeErr } = await adminClient
       .from('purchase_orders')
-      .insert({
-        organization_id: callerOrgId,
-        supplier_id: vendorSupplierId,
-        supplier_name: vendorCompanyName,
-        department: 'Procurement Operations',
-        delivery_date: '2027-02-01',
-        delivery_location: 'HQ',
-        total_amount: 120000,
-        payment_status: 'Pending',
-        order_status: 'Issued',
-        created_by: adminUserId,
-      })
-      .select('id')
-      .single();
-    record('Test PO created for historical vendor protection check', !poErr && Boolean(poRow?.id));
-    if (poRow?.id) createdPoIds.push(poRow.id);
+      .select('id, code, supplier_id, organization_id, total_amount, payment_status, order_status')
+      .eq('id', poRpcData.id)
+      .maybeSingle();
+    record(
+      'Test PO linked to correct vendor supplier and organization in database',
+      !poReadBeforeErr &&
+        Boolean(poDbBefore?.id) &&
+        poDbBefore.supplier_id === vendorSupplierId &&
+        poDbBefore.organization_id === callerOrgId &&
+        Number(poDbBefore.total_amount) === 120000,
+      poReadBeforeErr?.message || (poDbBefore ? `${poDbBefore.code} (${poDbBefore.payment_status})` : 'PO missing')
+    );
 
     const histVendorDel = await callAdminUsers(adminToken, { action: 'delete_user', userId: vendorId });
     record(
       'Deleting vendor with historical PO deactivates safely instead of hard-deleting',
-      histVendorDel.status === 200 && histVendorDel.data?.mode === 'deactivated'
+      histVendorDel.status === 200 && histVendorDel.data?.mode === 'deactivated',
+      `status=${histVendorDel.status} mode=${histVendorDel.data?.mode}`
     );
+
+    // Verify vendor profile is Disabled (not deleted), cannot log in, and PO remains intact in database
+    const { data: vendorProfileAfter, error: vendorProfErr } = await adminClient
+      .from('profiles')
+      .select('id, account_status, supplier_id')
+      .eq('id', vendorId)
+      .maybeSingle();
+    record(
+      'Deactivated vendor profile preserved with Disabled status in database',
+      !vendorProfErr &&
+        Boolean(vendorProfileAfter?.id) &&
+        vendorProfileAfter.account_status === 'Disabled' &&
+        vendorProfileAfter.supplier_id === vendorSupplierId,
+      vendorProfErr?.message || vendorProfileAfter?.account_status || 'Missing profile'
+    );
+
+    const disabledVendorLogin = await makeClient().auth.signInWithPassword({ email: VENDOR_EMAIL, password: PASS });
+    record('Deactivated historical vendor is blocked from signing in', Boolean(disabledVendorLogin.error));
+
+    const { data: poDbAfter, error: poReadAfterErr } = await adminClient
+      .from('purchase_orders')
+      .select('id, supplier_id')
+      .eq('id', poRpcData.id)
+      .maybeSingle();
+    record(
+      'Historical Purchase Order remains intact in database after vendor deactivation',
+      !poReadAfterErr && Boolean(poDbAfter?.id) && poDbAfter.supplier_id === vendorSupplierId,
+      poReadAfterErr?.message || ''
+    );
+
     const histVendorDetail = await callAdminUsers(adminToken, { action: 'get_user_history', userId: vendorId });
     record(
       'get_user_history returns live historical PO count and recent activities',
       histVendorDetail.status === 200 &&
         histVendorDetail.data?.hasHistory === true &&
-        (histVendorDetail.data?.historyCounts?.purchaseOrders ?? 0) >= 1
+        (histVendorDetail.data?.historyCounts?.purchaseOrders ?? 0) >= 1,
+      `poCount=${histVendorDetail.data?.historyCounts?.purchaseOrders ?? 0}`
     );
+
     // Re-enable test vendor so UI checks see it active and clean up temp PO later
-    await callAdminUsers(adminToken, { action: 'update_user_status', userId: vendorId, accountStatus: 'Active' });
+    const reEnableVendorRes = await callAdminUsers(adminToken, {
+      action: 'update_user_status',
+      userId: vendorId,
+      accountStatus: 'Active',
+    });
+    record(
+      'Deactivated vendor re-enabled for UI verification',
+      reEnableVendorRes.status === 200 && reEnableVendorRes.data?.user?.account_status === 'Active'
+    );
 
     // Fetch live post-creation summary to assert against UI cards
     const liveList = await callAdminUsers(adminToken, { action: 'list_users' });
@@ -579,33 +648,70 @@ async function run() {
     await adminCtx.close();
 
     console.log('\n=== 4. Cleanup, Permanent Deletion & Post-Test Integrity Verification ===');
-    for (const pid of createdPoIds) {
-      await adminClient.from('purchase_orders').delete().eq('id', pid);
+    for (const po of [...createdPoRecords]) {
+      const { error: poDelErr } = await adminClient.from('purchase_orders').delete().eq('id', po.id);
+      record(`Test PO ${po.code || po.id.slice(0, 8)} deleted cleanly`, !poDelErr, poDelErr?.message || '');
+      const { error: poActErr } = await adminClient.from('activities').delete().eq('entity_id', po.id);
+      if (poActErr) console.error(`  [WARN] Failed to clean PO activity ${po.id}: ${poActErr.message}`);
+      if (po.code) {
+        const { error: poNotifErr } = await adminClient
+          .from('notifications')
+          .delete()
+          .eq('title', `Purchase Order ${po.code} Issued`);
+        if (poNotifErr) console.error(`  [WARN] Failed to clean PO notification ${po.code}: ${poNotifErr.message}`);
+      }
     }
-    createdPoIds.length = 0;
+    createdPoRecords.length = 0;
 
-    for (const rid of createdReqIds) {
-      await adminClient.from('requisitions').delete().eq('id', rid);
+    for (const rid of [...createdReqIds]) {
+      const { error: reqDelErr } = await adminClient.from('requisitions').delete().eq('id', rid);
+      record(`Test requisition ${rid.slice(0, 8)} deleted cleanly`, !reqDelErr, reqDelErr?.message || '');
+      const { error: reqActErr } = await adminClient.from('activities').delete().eq('entity_id', rid);
+      if (reqActErr) console.error(`  [WARN] Failed to clean requisition activity ${rid}: ${reqActErr.message}`);
     }
     createdReqIds.length = 0;
 
     for (const uid of [...createdUserIds]) {
       const delRes = await callAdminUsers(adminToken, { action: 'delete_user', userId: uid });
-      record(`Test user ${uid.slice(0, 8)} permanently deleted`, delRes.status === 200 && delRes.data?.mode === 'deleted');
+      record(
+        `Test user ${uid.slice(0, 8)} permanently deleted`,
+        delRes.status === 200 && delRes.data?.mode === 'deleted',
+        `status=${delRes.status} mode=${delRes.data?.mode || delRes.data?.error || ''}`
+      );
+      const { error: usrActErr } = await adminClient.from('activities').delete().eq('entity_id', uid);
+      if (usrActErr) console.error(`  [WARN] Failed to clean user activity ${uid}: ${usrActErr.message}`);
     }
     createdUserIds.length = 0;
+
+    // Clean up any leftover activity entries mentioning this test timestamp
+    const { error: tsActErr } = await adminClient
+      .from('activities')
+      .delete()
+      .like('title', `%${ts}%`);
+    if (tsActErr) console.error(`  [WARN] Failed to clean timestamped activities: ${tsActErr.message}`);
 
     const deletedLogin = await makeClient().auth.signInWithPassword({ email: VENDOR_EMAIL, password: PASS });
     record('Deleted user cannot log in anymore', Boolean(deletedLogin.error));
 
-    const { data: orphanSup } = await adminClient
+    const { data: orphanSup, error: orphanSupErr } = await adminClient
       .from('suppliers')
       .select('id')
       .eq('id', vendorSupplierId)
       .maybeSingle();
-    record('Unused test vendor supplier cleaned up automatically with user deletion', !orphanSup);
+    record(
+      'Unused test vendor supplier cleaned up automatically with user deletion',
+      !orphanSupErr && !orphanSup,
+      orphanSupErr?.message || ''
+    );
 
     const finalList = await callAdminUsers(adminToken, { action: 'list_users' });
+    const finalEmails = new Set((finalList.data?.users || []).map((u) => u.email));
+    record(
+      'All 3 genuine existing user accounts remain intact after full suite',
+      finalEmails.has('admin@procura.com') &&
+        finalEmails.has('t@c.c') &&
+        finalEmails.has('sabbirislam7088@gmail.com')
+    );
     record(
       'Database user counts restored exactly to pre-test baseline (zero leftover test accounts)',
       finalList.data.summary.total === baselineSummary.total &&
@@ -619,14 +725,50 @@ async function run() {
     console.log(`\nALL AUTHENTICATED CHECKS PASSED: ${results.filter((r) => r.passed).length}/${results.length}`);
   } finally {
     if (adminToken && adminClient) {
-      for (const pid of createdPoIds) {
-        await adminClient.from('purchase_orders').delete().eq('id', pid).catch(() => {});
+      for (const po of createdPoRecords) {
+        try {
+          const { error } = await adminClient.from('purchase_orders').delete().eq('id', po.id);
+          if (error) {
+            cleanupErrors.push(`PO ${po.id}: ${error.message}`);
+            console.error(`  [CLEANUP ERROR] Failed to delete PO ${po.id}: ${error.message}`);
+          }
+          await adminClient.from('activities').delete().eq('entity_id', po.id);
+          if (po.code) {
+            await adminClient.from('notifications').delete().eq('title', `Purchase Order ${po.code} Issued`);
+          }
+        } catch (err) {
+          cleanupErrors.push(`PO ${po.id}: ${err.message}`);
+          console.error(`  [CLEANUP ERROR] Exception deleting PO ${po.id}: ${err.message}`);
+        }
       }
       for (const rid of createdReqIds) {
-        await adminClient.from('requisitions').delete().eq('id', rid).catch(() => {});
+        try {
+          const { error } = await adminClient.from('requisitions').delete().eq('id', rid);
+          if (error) {
+            cleanupErrors.push(`Requisition ${rid}: ${error.message}`);
+            console.error(`  [CLEANUP ERROR] Failed to delete requisition ${rid}: ${error.message}`);
+          }
+          await adminClient.from('activities').delete().eq('entity_id', rid);
+        } catch (err) {
+          cleanupErrors.push(`Requisition ${rid}: ${err.message}`);
+          console.error(`  [CLEANUP ERROR] Exception deleting requisition ${rid}: ${err.message}`);
+        }
       }
       for (const uid of createdUserIds) {
-        await callAdminUsers(adminToken, { action: 'delete_user', userId: uid }).catch(() => {});
+        try {
+          const res = await callAdminUsers(adminToken, { action: 'delete_user', userId: uid });
+          if (res.status !== 200) {
+            cleanupErrors.push(`User ${uid}: HTTP ${res.status} ${res.data?.error || ''}`);
+            console.error(`  [CLEANUP ERROR] Failed to delete user ${uid}: HTTP ${res.status} ${res.data?.error || ''}`);
+          }
+          await adminClient.from('activities').delete().eq('entity_id', uid);
+        } catch (err) {
+          cleanupErrors.push(`User ${uid}: ${err.message}`);
+          console.error(`  [CLEANUP ERROR] Exception deleting user ${uid}: ${err.message}`);
+        }
+      }
+      if (cleanupErrors.length > 0) {
+        console.error(`\nCleanup encountered ${cleanupErrors.length} error(s):\n - ${cleanupErrors.join('\n - ')}`);
       }
     }
     await browser.close();
