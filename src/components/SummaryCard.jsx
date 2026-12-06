@@ -49,11 +49,22 @@ const TONE_MAP = {
   },
 };
 
-export default function SummaryCard({ label, value, subtitle, icon: Icon, tone = 'slate' }) {
+export default function SummaryCard({
+  label,
+  value,
+  subtitle,
+  icon: Icon,
+  tone = 'slate',
+  cardKey,
+  loading = false,
+}) {
   const palette = TONE_MAP[tone] || TONE_MAP.slate;
 
   return (
-    <div className="bg-white rounded-xl p-4 sm:p-5 border border-slate-200/90 shadow-card h-full flex flex-col justify-between min-w-0">
+    <div
+      data-testid={cardKey ? `summary-card-${cardKey}` : undefined}
+      className="bg-white rounded-xl p-4 sm:p-5 border border-slate-200/90 shadow-card h-full flex flex-col justify-between min-w-0"
+    >
       <div className="flex items-start justify-between gap-2">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 leading-snug">
           {label}
@@ -68,9 +79,16 @@ export default function SummaryCard({ label, value, subtitle, icon: Icon, tone =
       </div>
 
       <div className="mt-3">
-        <div className={`text-2xl font-bold tracking-tight leading-none ${palette.value}`}>
-          <AnimatedValue value={value} />
-        </div>
+        {loading ? (
+          <div className="h-7 w-12 rounded-md bg-slate-200/80 animate-pulse" aria-label="Loading count" />
+        ) : (
+          <div
+            data-testid={cardKey ? `summary-value-${cardKey}` : undefined}
+            className={`text-2xl font-bold tracking-tight leading-none ${palette.value}`}
+          >
+            <AnimatedValue value={value} />
+          </div>
+        )}
         {subtitle && (
           <p className={`text-[11px] mt-1.5 leading-snug truncate ${palette.sub}`} title={subtitle}>
             {subtitle}

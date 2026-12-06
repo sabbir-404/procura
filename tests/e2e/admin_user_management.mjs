@@ -81,6 +81,7 @@ async function run() {
   let adminToken = null;
   let adminClient = null;
   let adminUserId = null;
+  let ts = null;
 
   const attachListeners = (page) => {
     page.on('pageerror', (err) => pageErrors.push(err.message));
@@ -147,7 +148,7 @@ async function run() {
     adminUserId = signInData.user.id;
     adminClient = makeClient(adminToken);
 
-    const ts = Date.now();
+    ts = Date.now();
     const PASS = 'ProcuraAdminTest!2026';
     const OFFICER_EMAIL = `e2e.um.officer.${ts}@procura-test.local`;
     const APPROVER_EMAIL = `e2e.um.approver.${ts}@procura-test.local`;
@@ -564,7 +565,18 @@ async function run() {
     await page.waitForURL('**/dashboard', { timeout: 15000 });
     await page.goto(`${BASE_URL}/settings`, { waitUntil: 'networkidle' });
     await page.getByRole('tab', { name: /User Management/i }).click();
-    await page.waitForTimeout(1000);
+    // Wait until the live user directory and summary cards finish loading & settling
+    await page.locator('tbody tr').first().waitFor({ state: 'visible', timeout: 15000 });
+    await page
+      .waitForFunction(
+        (expectedTotal) => {
+          const el = document.querySelector('[data-testid="summary-value-total"]');
+          return el && el.textContent?.trim() === String(expectedTotal);
+        },
+        expectedSummary.total,
+        { timeout: 10000 }
+      )
+      .catch(() => {});
 
     const umText = await page.textContent('main');
     record(
@@ -576,17 +588,31 @@ async function run() {
         umText.includes(vendorCompanyName)
     );
 
-    // Verify all 5 summary cards match live Supabase summary counts
-    const summaryCardsText = await page.locator('main .grid').first().textContent();
+    // Strictly verify EVERY ONE of the 5 summary cards against live admin-users list_users counts
+    const expectedCards = [
+      { key: 'total', label: 'Total Users', count: expectedSummary.total },
+      { key: 'admins', label: 'Administrators', count: expectedSummary.admins },
+      { key: 'procurement_officers', label: 'Procurement Officers', count: expectedSummary.procurement_officers },
+      { key: 'approvers', label: 'Approvers', count: expectedSummary.approvers },
+      { key: 'vendors', label: 'Vendors', count: expectedSummary.vendors },
+    ];
+    const renderedCards = [];
+    for (const card of expectedCards) {
+      const cardEl = page.getByTestId(`summary-card-${card.key}`);
+      const valEl = page.getByTestId(`summary-value-${card.key}`);
+      const cardText = (await cardEl.textContent()) || '';
+      const valText = ((await valEl.textContent()) || '').trim();
+      renderedCards.push(`${card.label}=${valText} (expected ${card.count})`);
+      record(
+        `Summary card "${card.label}" displays exact live Supabase count`,
+        cardText.includes(card.label) && valText === String(card.count),
+        `rendered="${valText}" expected="${card.count}"`
+      );
+    }
     record(
       'All 5 summary cards display live Supabase counts',
-      summaryCardsText.includes(`Total Users${expectedSummary.total}`) ||
-        (summaryCardsText.includes('Total Users') &&
-          summaryCardsText.includes(String(expectedSummary.total)) &&
-          summaryCardsText.includes('Administrators') &&
-          summaryCardsText.includes('Procurement Officers') &&
-          summaryCardsText.includes('Approvers') &&
-          summaryCardsText.includes('Vendors'))
+      renderedCards.length === 5,
+      renderedCards.join(', ')
     );
 
     // Search by supplier company name
@@ -765,6 +791,20 @@ async function run() {
         } catch (err) {
           cleanupErrors.push(`User ${uid}: ${err.message}`);
           console.error(`  [CLEANUP ERROR] Exception deleting user ${uid}: ${err.message}`);
+        }
+      }
+      if (ts) {
+        try {
+          const { error: tsActErr } = await adminClient
+            .from('activities')
+            .delete()
+            .like('title', `%${ts}%`);
+          if (tsActErr) {
+            cleanupErrors.push(`Activities (${ts}): ${tsActErr.message}`);
+            console.error(`  [CLEANUP ERROR] Failed to clean timestamped activities: ${tsActErr.message}`);
+          }
+        } catch (err) {
+          cleanupErrors.push(`Activities (${ts}): ${err.message}`);
         }
       }
       if (cleanupErrors.length > 0) {

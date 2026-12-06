@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 
 const EASE_SMOOTH = [0.22, 1, 0.36, 1];
@@ -78,18 +78,28 @@ export function StaggerItem({ children, className = '' }) {
 export function AnimatedValue({ value }) {
   const prefersReduced = useReducedMotion();
   const isPureNumber = typeof value === 'number' && Number.isFinite(value);
-  const [display, setDisplay] = useState(isPureNumber ? 0 : value);
+  const [display, setDisplay] = useState(value);
+  const prevValueRef = useRef(isPureNumber ? value : 0);
 
   useEffect(() => {
     if (!isPureNumber || prefersReduced) {
+      prevValueRef.current = isPureNumber ? value : 0;
       setDisplay(value);
       return;
     }
-    let frame;
-    const duration = 450;
-    const start = performance.now();
-    const from = 0;
+
+    const from = Number.isFinite(prevValueRef.current) ? prevValueRef.current : 0;
     const to = value;
+    prevValueRef.current = to;
+
+    if (from === to) {
+      setDisplay(to);
+      return;
+    }
+
+    let frame;
+    const duration = 220;
+    const start = performance.now();
 
     const tick = (now) => {
       const progress = Math.min(1, (now - start) / duration);
@@ -97,6 +107,8 @@ export function AnimatedValue({ value }) {
       setDisplay(Math.round(from + (to - from) * eased));
       if (progress < 1) {
         frame = requestAnimationFrame(tick);
+      } else {
+        setDisplay(to);
       }
     };
     frame = requestAnimationFrame(tick);

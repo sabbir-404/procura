@@ -147,6 +147,7 @@ export default function Settings() {
   });
   const [requireEmailVerification, setRequireEmailVerification] = useState(false);
   const [loadingUsers, setLoadingUsers] = useState(false);
+  const [hasLoadedUsers, setHasLoadedUsers] = useState(false);
   const [usersError, setUsersError] = useState(null);
 
   const [userSearch, setUserSearch] = useState('');
@@ -228,6 +229,7 @@ export default function Settings() {
       setDirectoryUsers(res.users);
       setUserSummary(res.summary);
       setRequireEmailVerification(res.requireEmailVerification);
+      setHasLoadedUsers(true);
     } catch (err) {
       const msg = err.message || 'Could not load organization users.';
       setUsersError(msg);
@@ -917,8 +919,13 @@ export default function Settings() {
       {isAdmin && activeTab === 'users' && (
         <div className="space-y-5">
           {/* Live Summary Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+          <div
+            data-testid="user-summary-cards"
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5"
+          >
             <SummaryCard
+              cardKey="total"
+              loading={loadingUsers && !hasLoadedUsers}
               label="Total Users"
               value={userSummary.total}
               subtitle={`${userSummary.active} active · ${userSummary.disabled} disabled`}
@@ -926,6 +933,8 @@ export default function Settings() {
               tone="slate"
             />
             <SummaryCard
+              cardKey="admins"
+              loading={loadingUsers && !hasLoadedUsers}
               label="Administrators"
               value={userSummary.admins}
               subtitle="Full org control"
@@ -933,6 +942,8 @@ export default function Settings() {
               tone="indigo"
             />
             <SummaryCard
+              cardKey="procurement_officers"
+              loading={loadingUsers && !hasLoadedUsers}
               label="Procurement Officers"
               value={userSummary.procurement_officers}
               subtitle="Requisitions & tenders"
@@ -940,6 +951,8 @@ export default function Settings() {
               tone="teal"
             />
             <SummaryCard
+              cardKey="approvers"
+              loading={loadingUsers && !hasLoadedUsers}
               label="Approvers"
               value={userSummary.approvers}
               subtitle="Committee & sign-off"
@@ -947,6 +960,8 @@ export default function Settings() {
               tone="amber"
             />
             <SummaryCard
+              cardKey="vendors"
+              loading={loadingUsers && !hasLoadedUsers}
               label="Vendors"
               value={userSummary.vendors}
               subtitle="External suppliers"
