@@ -336,7 +336,7 @@ async function run() {
         '/requisitions',
         '/purchase-orders',
         '/approvals',
-        '/quotations',
+        '/help',
         '/analytics',
         '/notifications',
         '/settings',

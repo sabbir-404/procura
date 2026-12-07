@@ -5,7 +5,7 @@ import {
   LayoutDashboard,
   FileSpreadsheet,
   Users2,
-  Scale,
+  BookOpen,
   ShoppingBag,
   CheckSquare,
   BarChart3,
@@ -44,6 +44,7 @@ export default function Sidebar({ isCollapsed, setIsCollapsed, mobileOpen, setMo
         { name: 'My Submitted Bids', to: '/vendor/my-bids', icon: Send },
         { name: 'Awarded Orders', to: '/purchase-orders', icon: ShoppingBag, badgeCount: purchaseOrders.length },
         { name: 'Notifications', to: '/notifications', icon: Bell, badgeCount: unreadNotifsCount },
+        { name: 'Help & Guide', to: '/help', icon: BookOpen },
         { name: 'Settings & Profile', to: '/settings', icon: Settings },
       ];
     }
@@ -54,11 +55,11 @@ export default function Sidebar({ isCollapsed, setIsCollapsed, mobileOpen, setMo
         { name: 'Approval Center', to: '/approvals', icon: CheckSquare, badgeCount: pendingApprovalsCount },
         { name: 'Requisitions', to: '/requisitions', icon: FileSpreadsheet },
         { name: 'Tenders & Evaluation', to: '/tenders', icon: Gavel, badge: 'Blind' },
-        { name: 'Quotations', to: '/quotations', icon: Scale, badge: 'AI Match' },
         { name: 'Suppliers Directory', to: '/suppliers', icon: Users2 },
         { name: 'Purchase Orders', to: '/purchase-orders', icon: ShoppingBag },
         { name: 'Procurement Analytics', to: '/analytics', icon: BarChart3 },
         { name: 'Notifications', to: '/notifications', icon: Bell, badgeCount: unreadNotifsCount },
+        { name: 'Help & Guide', to: '/help', icon: BookOpen },
         { name: 'Settings', to: '/settings', icon: Settings },
       ];
     }
@@ -69,10 +70,10 @@ export default function Sidebar({ isCollapsed, setIsCollapsed, mobileOpen, setMo
         { name: 'Requisitions', to: '/requisitions', icon: FileSpreadsheet },
         { name: 'Tenders & Bidding', to: '/tenders', icon: Gavel, badgeCount: activeTendersCount },
         { name: 'Suppliers Directory', to: '/suppliers', icon: Users2 },
-        { name: 'Quotations & AI', to: '/quotations', icon: Scale, badge: 'AI Match' },
         { name: 'Purchase Orders', to: '/purchase-orders', icon: ShoppingBag },
         { name: 'Analytics', to: '/analytics', icon: BarChart3 },
         { name: 'Notifications', to: '/notifications', icon: Bell, badgeCount: unreadNotifsCount },
+        { name: 'Help & Guide', to: '/help', icon: BookOpen },
         { name: 'Settings', to: '/settings', icon: Settings },
       ];
     }
@@ -82,11 +83,11 @@ export default function Sidebar({ isCollapsed, setIsCollapsed, mobileOpen, setMo
       { name: 'Requisitions', to: '/requisitions', icon: FileSpreadsheet },
       { name: 'Tenders & Bidding', to: '/tenders', icon: Gavel, badgeCount: activeTendersCount },
       { name: 'Suppliers Directory', to: '/suppliers', icon: Users2 },
-      { name: 'Quotations', to: '/quotations', icon: Scale, badge: 'AI Match' },
       { name: 'Purchase Orders', to: '/purchase-orders', icon: ShoppingBag },
       { name: 'Approval Center', to: '/approvals', icon: CheckSquare, badgeCount: pendingApprovalsCount },
       { name: 'Analytics', to: '/analytics', icon: BarChart3 },
       { name: 'Notifications', to: '/notifications', icon: Bell, badgeCount: unreadNotifsCount },
+      { name: 'Help & Guide', to: '/help', icon: BookOpen },
       { name: 'Settings', to: '/settings', icon: Settings },
     ];
   };

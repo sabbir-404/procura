@@ -45,9 +45,9 @@ const FEATURES = [
   },
   {
     icon: Scale,
-    title: 'Multi-Attribute Quotation Ranking',
+    title: 'Structured Bid Evaluation & Clarifications',
     description:
-      'Compare sealed bids side-by-side across price competitiveness, delivery SLA, warranty coverage, and committee technical scores before issuing contracts.',
+      'Review sealed vendor quotations side-by-side across pricing, delivery SLA, warranty, and technical compliance, exchange blind clarifications, and record committee scores.',
   },
   {
     icon: ShoppingBag,

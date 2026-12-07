@@ -7,7 +7,6 @@ import {
   Unlock,
   CheckCircle2,
   AlertTriangle,
-  Sparkles,
   ArrowLeft,
   Award,
   MessageSquare,
@@ -182,19 +181,12 @@ export default function AnonymousEvaluation() {
 
         <div className="flex items-center gap-2 flex-wrap">
           <button
+            type="button"
             onClick={() => setShowAuditLogsModal(true)}
             className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer shadow-sm"
           >
             <Shield className="w-3.5 h-3.5 text-indigo-600" />
             <span>Audit Trail ({tenderAuditLogs.length})</span>
-          </button>
-
-          <button
-            onClick={() => navigate(`/quotations?tender=${tender.id}`)}
-            className="px-4 py-2 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 rounded-lg shadow-sm flex items-center gap-1.5 cursor-pointer"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Compare & Rank Bids</span>
           </button>
         </div>
       </div>

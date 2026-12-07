@@ -74,11 +74,11 @@ export default function Topbar({ onOpenMobileMenu }) {
     '/requisitions/create': { title: 'Create New Requisition', section: 'Requisitions' },
     '/tenders': { title: 'Tender Management & Bidding', section: 'Tenders' },
     '/suppliers': { title: 'Supplier Directory & Management', section: 'Vendors' },
-    '/quotations': { title: 'Quotations & AI Comparison', section: 'RFQs' },
     '/purchase-orders': { title: 'Purchase Orders', section: 'Orders' },
     '/approvals': { title: 'Approval Center', section: 'Workflows' },
     '/analytics': { title: 'Procurement Analytics & Intelligence', section: 'Reports' },
     '/notifications': { title: 'Notification Center', section: 'Alerts' },
+    '/help': { title: 'Help & Workflow Guide', section: 'Documentation' },
     '/settings': { title: 'System & Organization Settings', section: 'Preferences' },
     '/vendor/dashboard': { title: 'Vendor Portal Overview', section: 'Vendor' },
     '/vendor/tenders': { title: 'Available Tenders for Bidding', section: 'Vendor' },
@@ -491,6 +491,19 @@ export default function Topbar({ onOpenMobileMenu }) {
               <li>Competitor proposals, pricing, and internal evaluation notes are strictly inaccessible to vendors.</li>
               <li>Identity disclosure requires an Approver or Administrator role plus a documented justification, permanently logged in an append-only audit trail.</li>
             </ul>
+          </div>
+
+          <div className="pt-3 border-t border-slate-100 flex justify-end">
+            <button
+              type="button"
+              onClick={() => {
+                setShowHelpModal(false);
+                navigate('/help');
+              }}
+              className="procura-btn-primary"
+            >
+              <span>Open Full Role & Workflow Guide</span>
+            </button>
           </div>
         </div>
       </Modal>

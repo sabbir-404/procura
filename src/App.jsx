@@ -17,12 +17,12 @@ const CreateRequisition = lazy(() => import('./pages/CreateRequisition'));
 const Tenders = lazy(() => import('./pages/tenders/Tenders'));
 const AnonymousEvaluation = lazy(() => import('./pages/tenders/AnonymousEvaluation'));
 const Suppliers = lazy(() => import('./pages/Suppliers'));
-const Quotations = lazy(() => import('./pages/Quotations'));
 const PurchaseOrders = lazy(() => import('./pages/PurchaseOrders'));
 const Approvals = lazy(() => import('./pages/Approvals'));
 const Analytics = lazy(() => import('./pages/Analytics'));
 const Notifications = lazy(() => import('./pages/notifications/Notifications'));
 const Settings = lazy(() => import('./pages/settings/Settings'));
+const HelpGuide = lazy(() => import('./pages/HelpGuide'));
 
 const VendorDashboard = lazy(() => import('./pages/vendor/VendorDashboard'));
 const VendorTenders = lazy(() => import('./pages/vendor/VendorTenders'));
@@ -162,14 +162,6 @@ export default function App() {
                       }
                     />
                     <Route
-                      path="/quotations"
-                      element={
-                        <ProtectedRoute allowedRoles={INTERNAL_ROLES}>
-                          <Quotations />
-                        </ProtectedRoute>
-                      }
-                    />
-                    <Route
                       path="/purchase-orders"
                       element={
                         <ProtectedRoute allowedRoles={ALL_ROLES}>
@@ -198,6 +190,14 @@ export default function App() {
                       element={
                         <ProtectedRoute allowedRoles={ALL_ROLES}>
                           <Notifications />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/help"
+                      element={
+                        <ProtectedRoute allowedRoles={ALL_ROLES}>
+                          <HelpGuide />
                         </ProtectedRoute>
                       }
                     />

@@ -32,9 +32,22 @@
 4. **Transactional End-to-End Workflows**
    - **Requisitions**: Create, save drafts, edit/resubmit, cancel, attach Supabase Storage files, server-verified VAT/totals, automatic multi-tier DOFP approval chain generation.
    - **Approval Center**: Multi-tier Approve, Reject, and Request Changes workflow synced atomically to requisitions, history, notifications, and activity logs.
-   - **Tenders & Quotations**: Publish tenders, compare live ranked quotations, exchange bid clarifications, and atomically award contracts with automatic Purchase Order creation (`award_tender_bid`).
+   - **Tenders & Anonymous Evaluation**: Publish tenders, compare sealed anonymous bids side-by-side in `/tenders/:id/evaluation`, exchange blind clarifications, grade technical compliance, log audited identity disclosures, and atomically award contracts with automatic Purchase Order creation (`award_tender_bid`).
    - **Purchase Orders & Suppliers**: Generate direct or requisition-linked POs, update fulfillment/payment milestones, print official POs, and export CSV reports.
-   - **Analytics & Notifications**: Live charts aggregated from PostgreSQL records, per-user notification read receipts (`notification_reads`), and global `⌘K` cross-module search.
+   - **Analytics, Notifications & In-App Guide**: Live charts aggregated from PostgreSQL records, per-user notification read receipts (`notification_reads`), global `⌘K` cross-module search, and role-aware **Help & Workflow Guide** (`/help`).
+
+---
+
+## Project Documentation
+
+Comprehensive role, workflow, architecture, and function documentation is maintained in `docs/`:
+
+- [`docs/PROCURA_QUICK_START.md`](docs/PROCURA_QUICK_START.md) — Fast onboarding instructions for every role
+- [`docs/PROCURA_ROLE_GUIDE.md`](docs/PROCURA_ROLE_GUIDE.md) — Detailed responsibilities, dashboards, operations, restrictions, and walkthroughs for all 4 roles
+- [`docs/PROCURA_WORKFLOW_GUIDE.md`](docs/PROCURA_WORKFLOW_GUIDE.md) — Complete 12-stage procurement lifecycle with Mermaid workflow diagrams
+- [`docs/PROCURA_TECHNICAL_ARCHITECTURE.md`](docs/PROCURA_TECHNICAL_ARCHITECTURE.md) — Frontend, Supabase Auth, RLS, RPCs, Edge Functions, Storage, ER diagram, and execution flows
+- [`docs/PROCURA_FUNCTION_REFERENCE.md`](docs/PROCURA_FUNCTION_REFERENCE.md) — Reference for every page, action, RPC, and Edge Function
+- [`docs/PROCURA_FINAL_IMPLEMENTATION_REPORT.md`](docs/PROCURA_FINAL_IMPLEMENTATION_REPORT.md) — Complete cleanup, verification, and production readiness report
 
 ---
 

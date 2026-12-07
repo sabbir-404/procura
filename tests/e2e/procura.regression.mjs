@@ -649,7 +649,7 @@ async function run() {
     await adminPage.waitForURL('**/dashboard', { timeout: 15000 });
     await adminPage.waitForTimeout(800);
 
-    for (const route of ['/dashboard', '/requisitions', '/tenders', `/tenders/${draftTender.id}/evaluation`, '/suppliers', '/quotations', '/purchase-orders', '/approvals', '/analytics', '/notifications', '/settings']) {
+    for (const route of ['/dashboard', '/requisitions', '/tenders', `/tenders/${draftTender.id}/evaluation`, '/suppliers', '/purchase-orders', '/approvals', '/analytics', '/notifications', '/help', '/settings']) {
       await adminPage.goto(`${BASE_URL}${route}`, { waitUntil: 'networkidle' });
       await adminPage.waitForTimeout(300);
       const txt = await adminPage.locator('body').innerText();
